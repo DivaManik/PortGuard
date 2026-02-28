@@ -1,0 +1,219 @@
+"""TCP Connect Scan implementation.
+
+Algorithm Overview
+------------------
+The TCP Connect Scan uses the operating system's ``connect()`` system call
+to attempt a full TCP three-way handshake with each target port:
+
+    1. Client  →  SYN        →  Target
+    2. Target  →  SYN-ACK    →  Client   (port is OPEN)
+       Target  →  RST        →  Client   (port is CLOSED)
+       …no response…                     (port is FILTERED)
+    3. Client  →  ACK        →  Target   (handshake complete)
+
+Because the scan relies on ``connect()`` rather than raw sockets, it works
+without elevated privileges and is cross-platform (Windows & Linux).
+
+Threading Model
+---------------
+Ports are scanned concurrently using ``concurrent.futures.ThreadPoolExecutor``.
+The number of worker threads is capped by ``max_threads`` and never exceeds
+the actual number of ports to scan.
+
+An optional *progress callback* allows the CLI layer to display real-time
+progress without coupling the scanner to any specific output method.
+"""
+
+import logging
+import socket
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Callable
+
+from config.settings import DEFAULT_TIMEOUT, DEFAULT_THREADS, WELL_KNOWN_PORTS
+from core.scanner.models import PortResult, PortStatus, ScanResult, ScanTarget
+from utils.timer import ScanTimer
+
+logger = logging.getLogger(__name__)
+
+# Type alias for the optional progress callback.
+# Signature: callback(completed_count, total_count, latest_result)
+ProgressCallback = Callable[[int, int, PortResult], None]
+
+
+class TCPConnectScanner:
+    """Performs a TCP Connect Scan on a target host.
+
+    This scanner creates one TCP socket per port, attempts a full
+    three-way handshake, and classifies the port based on the outcome:
+
+    - **OPEN** — ``connect()`` succeeds (return code 0).
+    - **CLOSED** — ``connect()`` is actively refused by the target.
+    - **FILTERED** — No response within the timeout period.
+
+    Attributes:
+        timeout: Per-port connection timeout in seconds.
+        max_threads: Upper limit on concurrent scanning threads.
+    """
+
+    def __init__(
+        self,
+        timeout: float = DEFAULT_TIMEOUT,
+        max_threads: int = DEFAULT_THREADS,
+    ) -> None:
+        if timeout <= 0:
+            raise ValueError(f"Timeout must be positive, got {timeout}")
+        if max_threads < 1:
+            raise ValueError(f"max_threads must be >= 1, got {max_threads}")
+
+        self.timeout = timeout
+        self.max_threads = max_threads
+        logger.info(
+            "Scanner initialised: timeout=%.2fs, max_threads=%d",
+            self.timeout,
+            self.max_threads,
+        )
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def scan(
+        self,
+        target: ScanTarget,
+        on_progress: ProgressCallback | None = None,
+    ) -> ScanResult:
+        """Execute a TCP Connect Scan against every port in *target*.
+
+        The method distributes port probes across a thread pool, collects
+        results as they complete, and returns an aggregated ``ScanResult``.
+
+        Args:
+            target: ``ScanTarget`` containing the host and port list.
+            on_progress: Optional callback invoked after each port finishes.
+                         Signature: ``(completed, total, port_result) -> None``
+
+        Returns:
+            ``ScanResult`` with per-port outcomes sorted by port number
+            and the total scan duration.
+        """
+        result = ScanResult(target=target)
+        total = len(target.ports)
+
+        logger.info(
+            "Starting scan on %s (%d ports, %d threads)",
+            target, total, self.max_threads,
+        )
+
+        with ScanTimer() as timer:
+            workers = min(self.max_threads, total)
+            completed = 0
+
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                # Submit one future per port
+                futures = {
+                    executor.submit(
+                        self._scan_port, target.resolved_ip, port
+                    ): port
+                    for port in target.ports
+                }
+
+                # Collect results in completion order
+                for future in as_completed(futures):
+                    port_result = future.result()
+                    result.port_results.append(port_result)
+                    completed += 1
+
+                    if port_result.status == PortStatus.OPEN:
+                        logger.info(
+                            "Port %d/tcp OPEN (%s)",
+                            port_result.port,
+                            port_result.service or "unknown",
+                        )
+
+                    if on_progress is not None:
+                        on_progress(completed, total, port_result)
+
+        result.scan_duration = timer.elapsed
+        result.port_results.sort(key=lambda r: r.port)
+
+        logger.info(
+            "Scan complete: %d open, %d closed, %d filtered (%.2fs)",
+            len(result.open_ports),
+            len(result.closed_ports),
+            len(result.filtered_ports),
+            result.scan_duration,
+        )
+        return result
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _scan_port(self, ip: str, port: int) -> PortResult:
+        """Probe a single port via TCP connect().
+
+        Creates a new ``AF_INET / SOCK_STREAM`` socket, sets the
+        configured timeout, and calls ``connect_ex()``.
+
+        Args:
+            ip: Resolved IPv4 address of the target.
+            port: Port number to probe (1-65535).
+
+        Returns:
+            ``PortResult`` with the detected status and reason.
+
+        Algorithm detail per port:
+            1. Create TCP socket (AF_INET, SOCK_STREAM)
+            2. Set socket timeout to self.timeout
+            3. Call connect_ex((ip, port))
+            4. Evaluate return code:
+               - 0           → OPEN  (handshake succeeded)
+               - non-zero    → CLOSED (connection refused)
+            5. Handle exceptions:
+               - socket.timeout → FILTERED
+               - OSError        → CLOSED (network unreachable, etc.)
+            6. Close socket automatically (context manager)
+        """
+        service = WELL_KNOWN_PORTS.get(port, "")
+
+        logger.debug("Probing %s:%d", ip, port)
+
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.settimeout(self.timeout)
+                errno = sock.connect_ex((ip, port))
+
+                if errno == 0:
+                    # TCP handshake completed — port is accepting connections
+                    return PortResult(
+                        port=port,
+                        status=PortStatus.OPEN,
+                        service=service,
+                        reason="syn-ack received, handshake complete",
+                    )
+
+                # Non-zero errno — target sent RST or connection refused
+                return PortResult(
+                    port=port,
+                    status=PortStatus.CLOSED,
+                    service=service,
+                    reason=f"connection refused (errno {errno})",
+                )
+
+        except socket.timeout:
+            # No response within timeout — likely filtered by firewall
+            return PortResult(
+                port=port,
+                status=PortStatus.FILTERED,
+                service=service,
+                reason=f"no response within {self.timeout}s",
+            )
+
+        except OSError as exc:
+            # Network-level error (host unreachable, etc.)
+            return PortResult(
+                port=port,
+                status=PortStatus.CLOSED,
+                service=service,
+                reason=str(exc),
+            )
