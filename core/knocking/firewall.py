@@ -201,6 +201,9 @@ class MikroTikBackend(FirewallBackend):
                     "ssh",
                     "-o", "StrictHostKeyChecking=no",
                     "-o", "ConnectTimeout=10",
+                    "-o", "MACs=hmac-sha1",
+                    "-o", "HostKeyAlgorithms=+ssh-rsa",
+                    "-o", "PubkeyAcceptedAlgorithms=+ssh-rsa",
                     "-p", str(self._ssh_port),
                     f"{self._username}@{self._router_ip}",
                     command,
@@ -229,6 +232,7 @@ class MikroTikBackend(FirewallBackend):
             f" src-address={client_ip}"
             f" action=accept"
             f" comment={comment}"
+            f" place-before=0"
         )
         return self._ssh_run(command)
 
