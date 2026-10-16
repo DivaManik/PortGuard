@@ -42,7 +42,8 @@ class KnockServer:
     Args:
         host: Address to bind listener sockets on.
         sequence: The ``KnockSequence`` defining expected ports and target.
-        firewall: Firewall backend (auto-detected if ``None``).
+        firewall: Firewall backend or list of backends (multi-router support).
+                  Auto-detected if ``None``.
         on_event: Optional callback for real-time event reporting.
     """
 
@@ -50,7 +51,7 @@ class KnockServer:
         self,
         host: str = DEFAULT_KNOCK_HOST,
         sequence: KnockSequence | None = None,
-        firewall: FirewallBackend | None = None,
+        firewall: FirewallBackend | list[FirewallBackend] | None = None,
         on_event: ServerEventCallback | None = None,
     ) -> None:
         self._host = host
@@ -59,7 +60,12 @@ class KnockServer:
             open_port=DEFAULT_OPEN_PORT,
             timeout=DEFAULT_KNOCK_TIMEOUT,
         )
-        self._firewall = firewall or get_firewall_backend()
+        if firewall is None:
+            self._firewalls = [get_firewall_backend()]
+        elif isinstance(firewall, list):
+            self._firewalls = firewall
+        else:
+            self._firewalls = [firewall]
         self._on_event = on_event
         self._running = False
         self._threads: list[threading.Thread] = []
@@ -155,20 +161,24 @@ class KnockServer:
     def _on_sequence_complete(self, client_ip: str) -> None:
         """Called by ``SequenceManager`` when a client finishes the sequence."""
         open_port = self._sequence.open_port
-        success = self._firewall.open_port(open_port, client_ip)
+        results = []
+        for fw in self._firewalls:
+            ok = fw.open_port(open_port, client_ip)
+            results.append(ok)
 
-        if success:
+        if any(results):
             expiry = time.time() + self._sequence.timeout
             with self._rules_lock:
                 self._active_rules[client_ip] = expiry
+            success_count = sum(results)
             self._emit(
                 "port_opened", client_ip,
-                f"Port {open_port} opened for {self._sequence.timeout}s",
+                f"Port {open_port} opened on {success_count}/{len(self._firewalls)} router(s) for {self._sequence.timeout}s",
             )
         else:
             self._emit(
                 "error", client_ip,
-                f"Failed to open port {open_port}",
+                f"Failed to open port {open_port} on all routers",
             )
 
         self._manager.reset_client(client_ip)
@@ -190,12 +200,13 @@ class KnockServer:
                 ]
 
             for ip in expired:
-                self._firewall.close_port(self._sequence.open_port, ip)
+                for fw in self._firewalls:
+                    fw.close_port(self._sequence.open_port, ip)
                 with self._rules_lock:
                     self._active_rules.pop(ip, None)
                 self._emit(
                     "port_closed", ip,
-                    f"Port {self._sequence.open_port} closed (timeout)",
+                    f"Port {self._sequence.open_port} closed on all routers (timeout)",
                 )
 
     # ------------------------------------------------------------------ #

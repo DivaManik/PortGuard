@@ -26,6 +26,7 @@ progress without coupling the scanner to any specific output method.
 
 import logging
 import socket
+import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Callable
 
@@ -34,6 +35,10 @@ from core.scanner.models import PortResult, PortStatus, ScanResult, ScanTarget
 from utils.timer import ScanTimer
 
 logger = logging.getLogger(__name__)
+
+# Minimum wait (seconds) on Windows before a silent port counts as FILTERED.
+# Must exceed the ~2.05s Windows takes to surface a connection refusal.
+WINDOWS_REFUSAL_WAIT: float = 2.5
 
 # Type alias for the optional progress callback.
 # Signature: callback(completed_count, total_count, latest_result)
@@ -67,9 +72,16 @@ class TCPConnectScanner:
 
         self.timeout = timeout
         self.max_threads = max_threads
+        # Windows retransmits SYN twice after an RST, so a closed port is only
+        # reported as refused after ~2.05s. A shorter wait would misreport
+        # every closed port as FILTERED.
+        self.wait_timeout = (
+            max(timeout, WINDOWS_REFUSAL_WAIT) if sys.platform == "win32" else timeout
+        )
         logger.info(
-            "Scanner initialised: timeout=%.2fs, max_threads=%d",
+            "Scanner initialised: timeout=%.2fs (effective wait %.2fs), max_threads=%d",
             self.timeout,
+            self.wait_timeout,
             self.max_threads,
         )
 
@@ -178,13 +190,19 @@ class TCPConnectScanner:
 
         logger.debug("Probing %s:%d", ip, port)
 
+        # WSAEWOULDBLOCK (10035) on Windows means the socket is still connecting.
+        # We must use select() to wait for the result instead of trusting connect_ex().
+        _WSAEWOULDBLOCK = 10035
+        _WSAECONNREFUSED = 10061
+        _LINUX_ECONNREFUSED = 111  # errno.ECONNREFUSED on Linux (differs on Windows)
+
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-                sock.settimeout(self.timeout)
-                errno = sock.connect_ex((ip, port))
+                sock.setblocking(False)
+                err = sock.connect_ex((ip, port))
 
-                if errno == 0:
-                    # TCP handshake completed — port is accepting connections
+                if err == 0:
+                    # Immediate connect (rare on Windows)
                     return PortResult(
                         port=port,
                         status=PortStatus.OPEN,
@@ -192,16 +210,47 @@ class TCPConnectScanner:
                         reason="syn-ack received, handshake complete",
                     )
 
-                # Non-zero errno — target sent RST or connection refused
-                return PortResult(
-                    port=port,
-                    status=PortStatus.CLOSED,
-                    service=service,
-                    reason=f"connection refused (errno {errno})",
-                )
+                if err in (_WSAECONNREFUSED, _LINUX_ECONNREFUSED):
+                    return PortResult(
+                        port=port,
+                        status=PortStatus.CLOSED,
+                        service=service,
+                        reason="connection refused",
+                    )
+
+                # err == WSAEWOULDBLOCK (or EINPROGRESS on Linux) — use select to wait
+                import select
+                ready = select.select([], [sock], [sock], self.wait_timeout)
+                writable = ready[1]
+                exceptional = ready[2]
+
+                if not writable and not exceptional:
+                    # Timeout — no response from firewall (drop rule)
+                    return PortResult(
+                        port=port,
+                        status=PortStatus.FILTERED,
+                        service=service,
+                        reason=f"no response within {self.wait_timeout}s",
+                    )
+
+                # Check actual connect error
+                so_error = sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+                if so_error == 0:
+                    return PortResult(
+                        port=port,
+                        status=PortStatus.OPEN,
+                        service=service,
+                        reason="syn-ack received, handshake complete",
+                    )
+                else:
+                    return PortResult(
+                        port=port,
+                        status=PortStatus.CLOSED,
+                        service=service,
+                        reason=f"connection refused (errno {so_error})",
+                    )
 
         except socket.timeout:
-            # No response within timeout — likely filtered by firewall
             return PortResult(
                 port=port,
                 status=PortStatus.FILTERED,
@@ -210,7 +259,6 @@ class TCPConnectScanner:
             )
 
         except OSError as exc:
-            # Network-level error (host unreachable, etc.)
             return PortResult(
                 port=port,
                 status=PortStatus.CLOSED,

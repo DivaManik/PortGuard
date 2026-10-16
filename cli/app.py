@@ -19,10 +19,18 @@ from cli.display import (
     print_knock_result,
     print_knock_server_config,
     print_progress,
+    print_router_rules,
     print_scan_config,
     print_scan_results,
 )
 from config.settings import MAX_THREADS
+
+
+def _seconds_to_hhmmss(seconds: int) -> str:
+    h = seconds // 3600
+    m = (seconds % 3600) // 60
+    s = seconds % 60
+    return f"{h:02d}:{m:02d}:{s:02d}"
 
 
 def run() -> None:
@@ -38,6 +46,8 @@ def run() -> None:
 
     if args.command == "scan":
         _run_scan(args)
+    elif args.command == "router-setup":
+        _run_router_setup(args)
     elif args.command == "knock-server":
         _run_knock_server(args)
     elif args.command == "knock-client":
@@ -109,7 +119,83 @@ def _run_scan(args: object) -> None:
         sys.exit(130)
 
     # ---- Display results ----
-    print_scan_results(result)
+    print_scan_results(result, show_closed=args.show_closed)
+
+
+# ------------------------------------------------------------------ #
+#  Subcommand: router-setup
+# ------------------------------------------------------------------ #
+
+def _run_router_setup(args: object, configurator=None) -> None:
+    """Install, inspect or remove router-side knock rules.
+
+    *configurator* can be injected (used by the tests); otherwise a
+    RouterOS API connection is opened from the command-line arguments.
+    """
+    from core.knocking.router_setup import (
+        RouterKnockConfigurator,
+        build_rules,
+        plan_warnings,
+    )
+    from utils.network import parse_ports
+
+    if args.action == "revoke" and not args.ip:
+        print_error("revoke membutuhkan --ip")
+        sys.exit(1)
+
+    knock_ports: list[int] = []
+    protected: list[int] = []
+    if args.action == "install":
+        if not args.password:
+            print_error("install membutuhkan --password")
+            sys.exit(1)
+        from config.settings import KNOCK_PORT_COUNT
+        from utils.crypto import password_to_ports
+        try:
+            protected = parse_ports(args.protect)
+            knock_ports = password_to_ports(args.password, KNOCK_PORT_COUNT)
+            plan = build_rules(knock_ports, protected, int(args.timeout))
+        except ValueError as exc:
+            print_error(str(exc))
+            sys.exit(1)
+        sys.stdout.write(
+            f"[*] Knock sequence    : {' -> '.join(str(p) for p in knock_ports)}\n"
+            f"[*] Protected ports   : {', '.join(str(p) for p in protected)}\n"
+        )
+        for warning in plan_warnings(knock_ports, protected):
+            sys.stdout.write(f"[!] {warning}\n")
+        if args.dry_run:
+            sys.stdout.write("[*] Dry run: router tidak diubah.\n")
+            print_router_rules(plan)
+            return
+
+    if configurator is None:
+        try:
+            configurator = RouterKnockConfigurator.connect(
+                args.mikrotik, args.mikrotik_user,
+                args.mikrotik_password, args.mikrotik_api_port,
+            )
+        except Exception as exc:  # connection / login errors from the library
+            print_error(f"Gagal terhubung ke MikroTik {args.mikrotik}: {exc}")
+            sys.exit(1)
+
+    try:
+        if args.action == "install":
+            configurator.install(knock_ports, protected, int(args.timeout))
+            sys.stdout.write("[OK] Aturan terpasang.\n")
+            print_router_rules(configurator.status())
+        elif args.action == "status":
+            print_router_rules(configurator.status())
+        elif args.action == "remove":
+            sys.stdout.write(f"[OK] {configurator.remove()} aturan dihapus.\n")
+        elif args.action == "revoke":
+            sys.stdout.write(
+                f"[OK] {configurator.revoke(args.ip)} entri {args.ip} dihapus "
+                "dari daftar yang diizinkan.\n"
+            )
+    except Exception as exc:
+        print_error(f"Operasi router gagal: {exc}")
+        sys.exit(1)
 
 
 # ------------------------------------------------------------------ #
@@ -122,12 +208,21 @@ def _run_knock_server(args: object) -> None:
     from core.knocking.models import KnockSequence
     from utils.network import parse_ports
 
-    # ---- Parse & validate sequence ----
-    try:
-        sequence_ports = parse_ports(args.sequence)
-    except ValueError as exc:
-        print_error(str(exc))
-        sys.exit(1)
+    # ---- Derive sequence dari password atau sequence manual ----
+    if args.sequence:
+        try:
+            sequence_ports = parse_ports(args.sequence)
+        except ValueError as exc:
+            print_error(str(exc))
+            sys.exit(1)
+    else:
+        from utils.crypto import password_to_ports
+        from config.settings import KNOCK_PORT_COUNT
+        sequence_ports = password_to_ports(args.password, KNOCK_PORT_COUNT)
+        sys.stdout.write(
+            f"[*] Password        : {'*' * len(args.password)}\n"
+            f"[*] Sequence (hash) : {' -> '.join(str(p) for p in sequence_ports)}\n"
+        )
 
     if args.open_port < 1 or args.open_port > 65535:
         print_error("Open port must be between 1 and 65535")
@@ -151,25 +246,36 @@ def _run_knock_server(args: object) -> None:
         timeout=args.timeout,
     )
 
-    # ---- Select firewall backend ----
-    firewall = None
+    # ---- Select firewall backend(s) ----
+    firewalls = []
     if args.mikrotik:
-        from core.knocking.firewall import MikroTikBackend
-
-        firewall = MikroTikBackend(
-            router_ip=args.mikrotik,
-            username=args.mikrotik_user,
-            ssh_port=args.mikrotik_ssh_port,
-        )
-        sys.stdout.write(
-            f"[*] Firewall mode   : MikroTik ({args.mikrotik})\n"
-        )
+        from core.knocking.firewall import MikroTikApiBackend
+        rule_timeout = _seconds_to_hhmmss(int(args.timeout))
+        for router_ip in args.mikrotik:
+            fw = MikroTikApiBackend(
+                router_ip=router_ip,
+                username=args.mikrotik_user,
+                password=args.mikrotik_password,
+                api_port=args.mikrotik_api_port,
+                rule_timeout=rule_timeout,
+            )
+            sys.stdout.write(
+                f"[*] Firewall mode   : MikroTik API ({router_ip})\n"
+                f"[*] MikroTik user   : {args.mikrotik_user}\n"
+                f"[*] API port        : {args.mikrotik_api_port}\n"
+            )
+            success, msg = fw.test_connection()
+            sys.stdout.write(f"[*] Koneksi MikroTik: {msg}\n")
+            if not success:
+                print_error(f"Gagal terhubung ke MikroTik {router_ip}. Periksa IP, user, dan password.")
+                sys.exit(1)
+            firewalls.append(fw)
 
     # ---- Start server ----
     server = KnockServer(
         host=args.host,
         sequence=knock_seq,
-        firewall=firewall,
+        firewall=firewalls if firewalls else None,
         on_event=print_knock_event,
     )
 
@@ -190,11 +296,23 @@ def _run_knock_client(args: object) -> None:
     from core.knocking.knock_client import KnockClient
     from utils.network import parse_ports, resolve_host
 
-    # ---- Parse & validate sequence ----
-    try:
-        sequence_ports = parse_ports(args.sequence)
-    except ValueError as exc:
-        print_error(str(exc))
+    # ---- Derive sequence dari password atau sequence manual ----
+    if args.sequence:
+        try:
+            sequence_ports = parse_ports(args.sequence)
+        except ValueError as exc:
+            print_error(str(exc))
+            sys.exit(1)
+    elif args.password:
+        from utils.crypto import password_to_ports
+        from config.settings import KNOCK_PORT_COUNT
+        sequence_ports = password_to_ports(args.password, KNOCK_PORT_COUNT)
+        sys.stdout.write(
+            f"[*] Password        : {'*' * len(args.password)}\n"
+            f"[*] Sequence (hash) : {' -> '.join(str(p) for p in sequence_ports)}\n"
+        )
+    else:
+        print_error("Harus menyertakan --password atau --sequence")
         sys.exit(1)
 
     if args.delay < 0:

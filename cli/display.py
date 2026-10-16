@@ -75,16 +75,21 @@ def print_progress(completed: int, total: int) -> None:
 #  Scan results
 # ------------------------------------------------------------------ #
 
-def print_scan_results(result: ScanResult) -> None:
-    """Print the final scan results as a formatted table and summary."""
+def print_scan_results(result: ScanResult, show_closed: bool = False) -> None:
+    """Print the final scan results as a formatted table and summary.
+
+    Closed ports are listed only when *show_closed* is True, since they can
+    number in the thousands and are rarely relevant on their own.
+    """
     open_ports = result.open_ports
     filtered_ports = result.filtered_ports
+    closed_listed = result.closed_ports if show_closed else []
 
     sys.stdout.write(f"\n{'=' * 55}\n")
     sys.stdout.write(f"  SCAN RESULTS — {result.target}\n")
     sys.stdout.write(f"{'=' * 55}\n\n")
 
-    if not open_ports and not filtered_ports:
+    if not open_ports and not filtered_ports and not closed_listed:
         sys.stdout.write(
             f"  [!] No open or filtered ports found on {result.target}\n"
         )
@@ -94,8 +99,8 @@ def print_scan_results(result: ScanResult) -> None:
         sys.stdout.write(f"{header}\n")
         sys.stdout.write(f"  {'-' * 52}\n")
 
-        # Open ports first, then filtered
-        for pr in open_ports + filtered_ports:
+        # Open ports first, then filtered, then (optionally) closed
+        for pr in open_ports + filtered_ports + closed_listed:
             state = pr.status.value.upper()
             service = pr.service if pr.service else "unknown"
             sys.stdout.write(
@@ -112,6 +117,30 @@ def print_scan_results(result: ScanResult) -> None:
     sys.stdout.write(f"  Filtered       : {len(filtered_ports)}\n")
     sys.stdout.write(f"  Scan duration  : {result.scan_duration:.2f}s\n")
     sys.stdout.write(f"{'-' * 55}\n\n")
+
+
+# ------------------------------------------------------------------ #
+#  Router setup display
+# ------------------------------------------------------------------ #
+
+def print_router_rules(rules: list[dict]) -> None:
+    """Print PortGuard firewall rules as a short table."""
+    if not rules:
+        sys.stdout.write("  (tidak ada aturan PortGuard di router)\n")
+        return
+    sys.stdout.write(
+        f"  {'ATURAN':<22}{'AKSI':<26}{'PORT':<8}SYARAT / DAFTAR\n"
+    )
+    for r in rules:
+        source = r.get("src-address-list", "")
+        target = r.get("address-list", "")
+        detail = f"dari {source}" if source else ""
+        if target:
+            detail = (detail + " " if detail else "") + f"-> {target}"
+        sys.stdout.write(
+            f"  {r.get('comment', ''):<22}{r.get('action', ''):<26}"
+            f"{r.get('dst-port', ''):<8}{detail}\n"
+        )
 
 
 # ------------------------------------------------------------------ #

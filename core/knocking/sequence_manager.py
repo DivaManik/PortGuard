@@ -50,8 +50,8 @@ class SequenceManager:
             1. If an existing state has expired, discard it first.
             2. Determine the next expected port for this client.
             3. If *port* matches, advance the index.
-            4. If the sequence is now complete, fire the callback and
-               mark the state as ``completed``.
+            4. If the sequence is now complete, mark the state as
+               ``completed`` and fire the callback **outside** the lock.
             5. If *port* does not match, reset the client entirely.
 
         Args:
@@ -59,6 +59,7 @@ class SequenceManager:
             port: The port number that was knocked.
         """
         now = time.time()
+        fire_complete = False
 
         with self._lock:
             state = self._clients.get(client_ip)
@@ -91,8 +92,7 @@ class SequenceManager:
                         last_knock_time=now,
                         completed=True,
                     )
-                    if self._on_complete:
-                        self._on_complete(client_ip)
+                    fire_complete = True
                 else:
                     self._clients[client_ip] = ClientKnockState(
                         client_ip=client_ip,
@@ -107,6 +107,10 @@ class SequenceManager:
                     client_ip, port, expected_port,
                 )
                 self._clients.pop(client_ip, None)
+
+        # Fire callback OUTSIDE the lock to avoid deadlock
+        if fire_complete and self._on_complete:
+            self._on_complete(client_ip)
 
     def reset_client(self, client_ip: str) -> None:
         """Remove all knock state for *client_ip*."""

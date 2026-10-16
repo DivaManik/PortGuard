@@ -1,0 +1,157 @@
+"""Benchmark PortGuard (TCP Connect) vs Nmap -sT.
+
+Menjalankan tiap tool N kali pada target & rentang port yang sama, lalu
+menyimpan hasil per-run ke CSV dan mencetak ringkasan (waktu rata-rata,
+akurasi terhadap ground truth).
+
+Contoh:
+    python benchmark.py --target 192.168.10.1 --runs 5
+    python benchmark.py --nmap "D:\\nmap\\nmap.exe" --csv hasil_benchmark.csv
+
+Angry IP Scanner diuji manual (GUI) -- catat hasilnya di CSV yang sama.
+"""
+
+import argparse
+import csv
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from core.scanner.models import ScanTarget  # noqa: E402
+from core.scanner.tcp_connect import TCPConnectScanner  # noqa: E402
+
+# Ground truth dari IP Service List MikroTik -- cek ulang sebelum uji!
+GROUND_TRUTH_OPEN = {21, 23, 80, 8291, 8728}
+GROUND_TRUTH_FILTERED = {22}
+
+CSV_FIELDS = [
+    "tool", "run", "duration_s", "open", "closed", "filtered",
+    "open_ports", "filtered_ports", "tp_open", "fp_open", "fn_open",
+    "filtered_correct",
+]
+
+
+def parse_range(spec: str) -> list[int]:
+    start, _, end = spec.partition("-")
+    return list(range(int(start), int(end or start) + 1))
+
+
+def score(open_ports: set[int], filtered_ports: set[int]) -> dict:
+    return {
+        "tp_open": len(open_ports & GROUND_TRUTH_OPEN),
+        "fp_open": len(open_ports - GROUND_TRUTH_OPEN),
+        "fn_open": len(GROUND_TRUTH_OPEN - open_ports),
+        "filtered_correct": int(GROUND_TRUTH_FILTERED <= filtered_ports),
+    }
+
+
+def row(tool, run, duration, open_p, closed_n, filtered_p) -> dict:
+    return {
+        "tool": tool,
+        "run": run,
+        "duration_s": f"{duration:.3f}",
+        "open": len(open_p),
+        "closed": closed_n,
+        "filtered": len(filtered_p),
+        "open_ports": " ".join(map(str, sorted(open_p))),
+        # Ringkas bila banyak (mis. semua port filtered) agar CSV terbaca
+        "filtered_ports": (
+            " ".join(map(str, sorted(filtered_p)))
+            if len(filtered_p) <= 20 else f"({len(filtered_p)} ports)"
+        ),
+        **score(open_p, filtered_p),
+    }
+
+
+def run_portguard(host, ports, timeout, threads, run):
+    scanner = TCPConnectScanner(timeout=timeout, max_threads=threads)
+    target = ScanTarget(host=host, ports=ports, resolved_ip=host)
+    res = scanner.scan(target)
+    return row(
+        "PortGuard", run, res.scan_duration,
+        {r.port for r in res.open_ports},
+        len(res.closed_ports),
+        {r.port for r in res.filtered_ports},
+    )
+
+
+def run_nmap(nmap, host, port_spec, timeout, run):
+    cmd = [
+        nmap, "-sT", "-Pn", "-n", "-p", port_spec,
+        "--max-rtt-timeout", f"{int(timeout * 1000)}ms",
+        "--max-retries", "0", "-oG", "-", host,
+    ]
+    t0 = time.perf_counter()
+    out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+    duration = time.perf_counter() - t0
+
+    open_p, filtered_p, closed_n = set(), set(), 0
+    # Format grepable: "21/open/tcp//ftp///, 22/filtered/tcp//ssh///, ..."
+    for m in re.finditer(r"(\d+)/(open|closed|filtered)/tcp", out):
+        port, state = int(m.group(1)), m.group(2)
+        if state == "open":
+            open_p.add(port)
+        elif state == "filtered":
+            filtered_p.add(port)
+        else:
+            closed_n += 1
+    # Nmap meringkas port closed: "Ignored State: closed (N)"
+    ign = re.search(r"Ignored State: (closed|filtered) \((\d+)\)", out)
+    if ign and ign.group(1) == "closed":
+        closed_n += int(ign.group(2))
+    return row("Nmap -sT", run, duration, open_p, closed_n, filtered_p)
+
+
+def summarize(rows: list[dict]) -> None:
+    print(f"\n{'Tool':<12}{'Avg (s)':>9}{'Min':>8}{'Max':>8}{'Stdev':>8}"
+          f"{'TP':>4}{'FP':>4}{'FN':>4}{'Filt OK':>9}")
+    for tool in dict.fromkeys(r["tool"] for r in rows):
+        rs = [r for r in rows if r["tool"] == tool]
+        d = [float(r["duration_s"]) for r in rs]
+        sd = statistics.stdev(d) if len(d) > 1 else 0.0
+        print(f"{tool:<12}{statistics.mean(d):>9.3f}{min(d):>8.3f}"
+              f"{max(d):>8.3f}{sd:>8.3f}"
+              f"{rs[-1]['tp_open']:>4}{rs[-1]['fp_open']:>4}"
+              f"{rs[-1]['fn_open']:>4}"
+              f"{sum(r['filtered_correct'] for r in rs):>6}/{len(rs)}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawTextHelpFormatter)
+    p.add_argument("--target", default="192.168.10.1")
+    p.add_argument("--ports", default="1-1024")
+    p.add_argument("--runs", type=int, default=5)
+    p.add_argument("--timeout", type=float, default=1.0)
+    p.add_argument("--threads", type=int, default=50)
+    p.add_argument("--nmap", default=shutil.which("nmap") or r"D:\nmap\nmap.exe")
+    p.add_argument("--csv", default="hasil_benchmark.csv")
+    p.add_argument("--no-nmap", action="store_true")
+    a = p.parse_args()
+
+    ports = parse_range(a.ports)
+    rows: list[dict] = []
+    for i in range(1, a.runs + 1):
+        print(f"[run {i}/{a.runs}] PortGuard ...", flush=True)
+        rows.append(run_portguard(a.target, ports, a.timeout, a.threads, i))
+        if not a.no_nmap:
+            print(f"[run {i}/{a.runs}] Nmap -sT ...", flush=True)
+            rows.append(run_nmap(a.nmap, a.target, a.ports, a.timeout, i))
+
+    with open(a.csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+
+    summarize(rows)
+    print(f"\nCSV tersimpan: {a.csv}")
+
+
+if __name__ == "__main__":
+    main()

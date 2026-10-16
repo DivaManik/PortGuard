@@ -247,6 +247,111 @@ class MikroTikBackend(FirewallBackend):
 
 
 # ------------------------------------------------------------------ #
+#  MikroTik — RouterOS API
+# ------------------------------------------------------------------ #
+
+
+class MikroTikApiBackend(FirewallBackend):
+    """MikroTik firewall backend via RouterOS API (port 8728).
+
+    Lebih reliable dari SSH karena menggunakan API resmi MikroTik.
+    Membutuhkan library: pip install routeros-api
+
+    Args:
+        router_ip: IP address MikroTik router.
+        username: Username login MikroTik (default "admin").
+        password: Password login MikroTik.
+        api_port: Port RouterOS API (default 8728).
+        address_list: Nama address-list di firewall MikroTik.
+        rule_timeout: Timeout rule dalam format "HH:MM:SS".
+    """
+
+    def __init__(
+        self,
+        router_ip: str,
+        username: str = "admin",
+        password: str = "",
+        api_port: int = 8728,
+        address_list: str = "portguard-authorized",
+        rule_timeout: str = "00:01:00",
+    ) -> None:
+        self._router_ip    = router_ip
+        self._username     = username
+        self._password     = password
+        self._api_port     = api_port
+        self._address_list = address_list
+        self._rule_timeout = rule_timeout
+
+    def _connect(self):
+        """Buat koneksi ke RouterOS API."""
+        try:
+            import routeros_api
+            pool = routeros_api.RouterOsApiPool(
+                self._router_ip,
+                username=self._username,
+                password=self._password,
+                port=self._api_port,
+                plaintext_login=True,
+            )
+            return pool.get_api()
+        except Exception as exc:
+            logger.error("MikroTik API connection failed: %s", exc)
+            return None
+
+    def open_port(self, port: int, client_ip: str) -> bool:
+        """Tambah IP client ke address-list authorized di MikroTik."""
+        api = self._connect()
+        if api is None:
+            return False
+        try:
+            resource = api.get_resource('/ip/firewall/address-list')
+            resource.add(
+                list=self._address_list,
+                address=client_ip,
+                timeout=self._rule_timeout,
+                comment=f"PortGuard knock port {port}",
+            )
+            logger.info(
+                "MikroTik API: added %s to %s (timeout %s)",
+                client_ip, self._address_list, self._rule_timeout,
+            )
+            return True
+        except Exception as exc:
+            logger.error("MikroTik API open_port failed: %s", exc)
+            return False
+
+    def close_port(self, port: int, client_ip: str) -> bool:
+        """Hapus IP client dari address-list authorized di MikroTik."""
+        api = self._connect()
+        if api is None:
+            return False
+        try:
+            resource = api.get_resource('/ip/firewall/address-list')
+            entries  = resource.get(list=self._address_list, address=client_ip)
+            for entry in entries:
+                resource.remove(id=entry['id'])
+            logger.info(
+                "MikroTik API: removed %s from %s", client_ip, self._address_list,
+            )
+            return True
+        except Exception as exc:
+            logger.error("MikroTik API close_port failed: %s", exc)
+            return False
+
+    def test_connection(self) -> tuple[bool, str]:
+        """Test koneksi ke MikroTik API, return (success, message)."""
+        api = self._connect()
+        if api is None:
+            return False, f"Gagal terhubung ke {self._router_ip}:{self._api_port}"
+        try:
+            identity = api.get_resource('/system/identity').get()
+            name = identity[0].get('name', 'unknown') if identity else 'unknown'
+            return True, f"Terhubung ke MikroTik '{name}' ({self._router_ip})"
+        except Exception as exc:
+            return False, str(exc)
+
+
+# ------------------------------------------------------------------ #
 #  Factory
 # ------------------------------------------------------------------ #
 

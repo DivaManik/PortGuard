@@ -9,7 +9,7 @@ APP_DESCRIPTION = (
 
 # Scanner defaults
 DEFAULT_TIMEOUT: float = 1.0
-DEFAULT_THREADS: int = 100
+DEFAULT_THREADS: int = 50
 MAX_THREADS: int = 500
 DEFAULT_PORT_RANGE: str = "1-1024"
 
@@ -48,6 +48,22 @@ DEFAULT_OPEN_PORT: int = 22
 DEFAULT_KNOCK_HOST: str = "0.0.0.0"
 KNOCK_STATE_EXPIRY: float = 10.0
 
+# Password-based knocking
+DEFAULT_KNOCK_PASSWORD: str = "portguard"
+KNOCK_PORT_COUNT: int = 3
+
 # MikroTik defaults
 DEFAULT_MIKROTIK_USER: str = "admin"
 DEFAULT_MIKROTIK_SSH_PORT: int = 22
+
+# Router-side knocking (rules installed on MikroTik through the RouterOS API)
+ROUTER_RULE_PREFIX: str = "PortGuard-"
+AUTHORIZED_LIST: str = "portguard-authorized"
+STAGE_LISTS: tuple[str, str] = ("portguard-stage1", "portguard-stage2")
+STAGE_TIMEOUT_SECONDS: int = 10
+# Ports that must never be protected: PortGuard itself needs them.
+FORBIDDEN_PROTECTED_PORTS: tuple[int, ...] = (8728, 8729)
+# Management ports: protecting them locks out anyone who has not knocked.
+LOCKOUT_RISK_PORTS: tuple[int, ...] = (80, 8291)
+# Ports the router already listens on; a knock port here would not be silent.
+ROUTER_SERVICE_PORTS: tuple[int, ...] = (2000, 8291, 8728, 8729)

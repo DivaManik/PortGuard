@@ -14,7 +14,7 @@ class TestTCPConnectScannerInit(unittest.TestCase):
     def test_default_values(self) -> None:
         scanner = TCPConnectScanner()
         self.assertEqual(scanner.timeout, 1.0)
-        self.assertEqual(scanner.max_threads, 100)
+        self.assertEqual(scanner.max_threads, 50)
 
     def test_custom_values(self) -> None:
         scanner = TCPConnectScanner(timeout=0.5, max_threads=50)
