@@ -76,6 +76,9 @@ def parse_args():
     p.add_argument("--source-ip", help="IP sumber (opsional)")
     p.add_argument("--scenario", choices=["3", "4", "5", "6"], required=True,
                    help="3=urutan salah, 4=terbalik, 5=tidak lengkap, 6=jeda >10s")
+    p.add_argument("--wait", type=float, default=12.0,
+                   help="Detik tunggu untuk skenario 6 (default 12; MikroTik punya jeda "
+                        "housekeeping tambahan setelah timeout nominal, longgarkan jika perlu)")
     return p.parse_args()
 
 
@@ -111,8 +114,9 @@ def main():
     elif args.scenario == "6":
         def knock_with_long_delay():
             send_knock(args.target, seq[0], args.source_ip)
-            print("Menunggu 12 detik (melebihi batas 10 detik stage timeout)...")
-            send_knock(args.target, seq[1], args.source_ip, delay_before=12.0)
+            print(f"Menunggu {args.wait} detik (melebihi batas 10 detik stage timeout, "
+                  f"plus margin untuk housekeeping MikroTik)...")
+            send_knock(args.target, seq[1], args.source_ip, delay_before=args.wait)
             send_knock(args.target, seq[2], args.source_ip)
         ok = run_scenario(
             "6. Jeda antar knock melebihi 10 detik", "Port tetap FILTERED",
