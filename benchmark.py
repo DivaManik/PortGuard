@@ -54,20 +54,20 @@ def score(open_ports: set[int], filtered_ports: set[int]) -> dict:
     }
 
 
-def row(tool, run, duration, open_p, closed_n, filtered_p) -> dict:
+def row(tool, run, duration, open_p, closed_n, filtered_p, filtered_summarized=0) -> dict:
     return {
         "tool": tool,
         "run": run,
         "duration_s": f"{duration:.3f}",
         "open": len(open_p),
         "closed": closed_n,
-        "filtered": len(filtered_p),
+        "filtered": len(filtered_p) + filtered_summarized,
         "open_ports": " ".join(map(str, sorted(open_p))),
         # Ringkas bila banyak (mis. semua port filtered) agar CSV terbaca
         "filtered_ports": (
             " ".join(map(str, sorted(filtered_p)))
             if len(filtered_p) <= 20 else f"({len(filtered_p)} ports)"
-        ),
+        ) + (f" (+{filtered_summarized} diringkas Nmap)" if filtered_summarized else ""),
         **score(open_p, filtered_p),
     }
 
@@ -97,7 +97,7 @@ def run_nmap(nmap, host, port_spec, timeout, run):
     out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
     duration = time.perf_counter() - t0
 
-    open_p, filtered_p, closed_n = set(), set(), 0
+    open_p, filtered_p, closed_n, filtered_summarized = set(), set(), 0, 0
     # Format grepable: "21/open/tcp//ftp///, 22/filtered/tcp//ssh///, ..."
     for m in re.finditer(r"(\d+)/(open|closed|filtered)/tcp", out):
         port, state = int(m.group(1)), m.group(2)
@@ -107,11 +107,20 @@ def run_nmap(nmap, host, port_spec, timeout, run):
             filtered_p.add(port)
         else:
             closed_n += 1
-    # Nmap meringkas port closed: "Ignored State: closed (N)"
+    # Nmap meringkas port MAYORITAS yang statusnya sama (bisa closed ATAU
+    # filtered, bergantung host) jadi satu baris "Ignored State: X (N)" --
+    # kedua kemungkinan harus ditangani, bukan cuma "closed", atau port
+    # yang diringkas hilang sama sekali dari penghitungan. Nmap tidak
+    # mencantumkan nomor port individual untuk state yang diringkas, hanya
+    # jumlahnya -- disimpan terpisah dari filtered_p (yang berisi nomor
+    # port pasti) agar tidak mencemari perbandingan dengan ground truth.
     ign = re.search(r"Ignored State: (closed|filtered) \((\d+)\)", out)
-    if ign and ign.group(1) == "closed":
-        closed_n += int(ign.group(2))
-    return row("Nmap -sT", run, duration, open_p, closed_n, filtered_p)
+    if ign:
+        if ign.group(1) == "closed":
+            closed_n += int(ign.group(2))
+        else:
+            filtered_summarized = int(ign.group(2))
+    return row("Nmap -sT", run, duration, open_p, closed_n, filtered_p, filtered_summarized)
 
 
 def summarize(rows: list[dict]) -> None:
