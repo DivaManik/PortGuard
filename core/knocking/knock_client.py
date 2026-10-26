@@ -34,6 +34,7 @@ class KnockClient:
         sequence: list[int] | None = None,
         delay: float = DEFAULT_KNOCK_DELAY,
         connect_timeout: float = 1.0,
+        source_ip: str | None = None,
     ) -> None:
         if delay < 0:
             raise ValueError(f"Delay must be non-negative, got {delay}")
@@ -41,6 +42,7 @@ class KnockClient:
         self.sequence = sequence or list(DEFAULT_KNOCK_SEQUENCE)
         self.delay = delay
         self.connect_timeout = connect_timeout
+        self.source_ip = source_ip
 
         logger.info(
             "KnockClient initialised: sequence=%s, delay=%.2fs",
@@ -118,6 +120,8 @@ class KnockClient:
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 sock.settimeout(self.connect_timeout)
+                if self.source_ip:
+                    sock.bind((self.source_ip, 0))
                 sock.connect((host, port))
         except (socket.timeout, TimeoutError, ConnectionRefusedError):
             # Expected — the knock was still seen by the server.

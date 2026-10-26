@@ -245,6 +245,7 @@ def _run_knock_client(args: object) -> None:
     client = KnockClient(
         sequence=sequence_ports,
         delay=args.delay,
+        source_ip=args.source_ip,
     )
 
     result = client.knock(resolved_ip, on_progress=print_knock_progress)

@@ -306,3 +306,14 @@ def _build_knock_client_parser(
             f"[default: {DEFAULT_KNOCK_DELAY}]"
         ),
     )
+
+    client.add_argument(
+        "--source-ip",
+        default=None,
+        metavar="IP",
+        help=(
+            "Local source IP to send knocks from. Useful on machines with "
+            "multiple network adapters, where the OS might otherwise pick "
+            "the wrong route for each knock."
+        ),
+    )
