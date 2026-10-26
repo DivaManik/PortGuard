@@ -207,12 +207,18 @@ def _run_router_setup(args: object, configurator=None) -> None:
 def _run_knock_client(args: object) -> None:
     """Send a port knock sequence to the target host."""
     from core.knocking.knock_client import KnockClient
-    from utils.network import parse_ports, resolve_host
+    from utils.network import resolve_host
 
     # ---- Derive sequence dari password atau sequence manual ----
     if args.sequence:
         try:
-            sequence_ports = parse_ports(args.sequence)
+            # Urutan knock HARUS dipertahankan persis seperti yang ditulis user
+            # -- tidak boleh pakai parse_ports() (dipakai untuk scan), yang
+            # mengurutkan port secara numerik dan menghapus duplikat.
+            sequence_ports = [int(p.strip()) for p in args.sequence.split(",") if p.strip()]
+            for port in sequence_ports:
+                if not 1 <= port <= 65535:
+                    raise ValueError(f"Port must be between 1 and 65535, got {port}")
         except ValueError as exc:
             print_error(str(exc))
             sys.exit(1)
