@@ -381,6 +381,35 @@ input::placeholder { color: #b0bec9; }
 }
 
 /* ══════════════════════════════════════
+   KONFIGURASI ROUTER
+══════════════════════════════════════ */
+.info-box {
+  margin-bottom: 1.25rem; padding: .7rem 1rem; font-size: .8rem; color: var(--text);
+  background: rgba(37,99,235,.06); border-left: 3px solid var(--accent); border-radius: 7px;
+}
+.rt-form .sec-title {
+  font-size: .68rem; font-weight: 700; letter-spacing: .7px; text-transform: uppercase;
+  color: var(--accent); margin: 1.4rem 0 .8rem; padding-bottom: .45rem; border-bottom: 1px solid var(--border);
+}
+.rt-form .sec-title:first-child { margin-top: 0; }
+.rt-prot .form-group { margin-bottom: .4rem; }
+.rt-prot-hint { margin: 0 0 .2rem; }
+.rt-actions { display: flex; flex-direction: column; gap: .6rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.btn-block { width: 100%; justify-content: center; padding: .7rem 1.25rem; }
+.btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.btn-pair .btn { justify-content: center; }
+.btn-danger-ol { background: #fff; border: 1.5px solid rgba(220,38,38,.45); color: var(--red); justify-content: center; }
+.btn-danger-ol:not(:disabled):hover { background: rgba(220,38,38,.06); }
+.btn-sm { padding: .35rem .8rem; font-size: .75rem; }
+.rt-side { display: flex; flex-direction: column; gap: 1.25rem; align-self: start; min-width: 0; }
+.hdr-tools { display: flex; align-items: center; gap: .75rem; }
+.auto-chk { display: flex; align-items: center; gap: .35rem; margin: 0; font-size: .72rem; font-weight: 500; cursor: pointer; }
+.auto-chk input { margin: 0; }
+.rt-revoke { padding: 1rem 1.25rem 1.25rem; border-top: 1px solid var(--border); background: #fafbfc; border-radius: 0 0 var(--r) var(--r); }
+.revoke-row { display: flex; gap: .6rem; }
+.revoke-row input { flex: 1; min-width: 0; }
+
+/* ══════════════════════════════════════
    PROGRESS BAR
 ══════════════════════════════════════ */
 .prog-wrap { margin-top: 1rem; display: none; }
@@ -422,6 +451,34 @@ tbody tr:hover { background: #f8fafc; }
 tbody td { padding: .6rem 1rem; color: var(--text); font-family: var(--mono); }
 tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
 
+.scan-tbl { table-layout: fixed; }
+.scan-tbl th:nth-child(1) { width: 20%; }
+.scan-tbl th:nth-child(2) { width: 24%; }
+.scan-tbl thead th { padding: .7rem 1.1rem; }
+.scan-tbl tbody td { padding: .7rem 1.1rem; vertical-align: middle; }
+.scan-tbl td.port { font-weight: 600; letter-spacing: .2px; }
+.scan-tbl td.svc { color: var(--text); font-size: .82rem; font-weight: 500; }
+.res-ip { font-family: var(--mono); font-weight: 600; color: var(--muted); margin-left: .6rem; }
+.res-ip:not(:empty)::before { content: '·'; margin-right: .6rem; }
+.host-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .25rem;
+  padding: .85rem 1.1rem .5rem; font-family: var(--mono); font-weight: 700; font-size: .95rem;
+  border-top: 1px solid var(--border);
+}
+.host-head:first-child { border-top: none; }
+.host-head .hchips { margin-left: .25rem; }
+.scan-tbl tr.note-row td {
+  text-align: center; color: var(--muted); font-family: inherit; font-size: .8rem; padding: 1rem 1.1rem;
+}
+.hchips { display: inline-flex; flex-wrap: wrap; gap: .35rem; margin-left: .75rem; vertical-align: middle; }
+.hchip {
+  font-family: inherit; font-size: .7rem; font-weight: 600; padding: .12rem .55rem;
+  border-radius: 99px; background: var(--card); border: 1px solid var(--border); color: var(--muted);
+}
+.hchip.open     { color: var(--green);  border-color: rgba(22,163,74,.35); }
+.hchip.filtered { color: var(--yellow); border-color: rgba(217,119,6,.35); }
+.hchip.time { border-style: dashed; }
+.hscan { font-family: inherit; font-size: .78rem; font-weight: 500; color: var(--muted); margin-left: .75rem; }
 .badge {
   display: inline-flex; align-items: center; gap: .3rem;
   font-size: .72rem; font-weight: 700;
@@ -506,49 +563,11 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
 .ftab.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 
 /* ══════════════════════════════════════
-   DEMO MODE TOGGLE
-══════════════════════════════════════ */
-.demo-toggle {
-  display: inline-flex; align-items: center; gap: .5rem;
-  cursor: pointer; user-select: none;
-}
-.demo-toggle input { display: none; }
-.demo-slider {
-  width: 36px; height: 20px;
-  background: #cbd5e1; border-radius: 99px;
-  position: relative; transition: background .2s;
-  flex-shrink: 0;
-}
-.demo-slider::after {
-  content: ''; position: absolute;
-  top: 3px; left: 3px;
-  width: 14px; height: 14px;
-  background: #fff; border-radius: 50%;
-  transition: transform .2s;
-}
-.demo-toggle input:checked + .demo-slider { background: var(--accent); }
-.demo-toggle input:checked + .demo-slider::after { transform: translateX(16px); }
-.demo-label { font-size: .75rem; font-weight: 600; color: var(--muted); }
-.demo-toggle input:checked ~ .demo-label { color: var(--accent); }
-
-.demo-banner {
-  background: rgba(37,99,235,.08);
-  border: 1.5px dashed rgba(37,99,235,.3);
-  border-radius: 8px;
-  color: var(--accent);
-  font-size: .78rem;
-  font-weight: 600;
-  padding: .5rem 1rem;
-  margin-bottom: 1.25rem;
-  display: none;
-  align-items: center;
-  gap: .5rem;
-}
-.demo-banner.show { display: flex; }
-
-/* ══════════════════════════════════════
    ANIMATIONS
 ══════════════════════════════════════ */
+.tbl-spin { display:inline-block; width:11px; height:11px; margin-right:.45rem; vertical-align:-1px;
+            border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%;
+            animation: spin .7s linear infinite; }
 @keyframes spin  { to { transform: rotate(360deg); } }
 @keyframes shake {
   0%,100%{ transform:translateX(0); }
@@ -674,17 +693,12 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
           <span>Konfigurasi Router</span>
         </button>
       </li>
-      <li>
-        <button id="nav-server" onclick="go('server')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-          <span>Knock Server</span>
-        </button>
-      </li>
     </ul>
   </div>
 
   <div class="sb-footer">
     TCP Connect Scan &amp; Port Knocking Tool
+    <button class="btn btn-ghost" style="margin-top:.6rem;width:100%" onclick="adminLogout()">Keluar (Logout)</button>
   </div>
 </aside>
 
@@ -697,23 +711,12 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
       <div class="topbar-title" id="topbar-title">TCP Port Scanner</div>
       <div class="topbar-sub" id="topbar-sub">Pindai status port pada host target menggunakan TCP Connect Scan</div>
     </div>
-    <div class="topbar-right" id="topbar-right">
-      <label class="demo-toggle" title="Jalankan simulasi tanpa server backend">
-        <input type="checkbox" id="demo-chk" onchange="onDemoToggle(this.checked)">
-        <span class="demo-slider"></span>
-        <span class="demo-label">Demo Mode</span>
-      </label>
-    </div>
   </div>
 
   <div class="content">
 
     <!-- ══════════ PANEL: TCP SCAN ══════════ -->
     <div class="panel active" id="p-scan">
-      <div class="demo-banner" id="demo-banner-scan">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Demo Mode aktif — hasil adalah simulasi, bukan scan jaringan nyata
-      </div>
 
       <!-- Stat cards -->
       <div class="stat-grid">
@@ -795,10 +798,6 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
                 Mulai Scan
               </button>
               <button class="btn btn-ghost" onclick="resetScan()">Reset</button>
-              <button class="btn btn-ghost" onclick="fillDemoScan()" style="border-color:var(--accent);color:var(--accent)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                Isi Demo
-              </button>
             </div>
           </div>
         </div>
@@ -808,7 +807,7 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
           <div class="card-header">
             <div class="card-title">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              Hasil Pemindaian
+              Hasil Pemindaian<span class="res-ip" id="scan-res-ip"></span>
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <div class="filter-tabs" id="filter-tabs">
@@ -830,26 +829,10 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
 
       </div>
 
-      <!-- Log terminal -->
-      <div style="margin-top:1.25rem">
-        <div class="term">
-          <div class="term-bar">
-            <div class="wdots"><span class="wd-r"></span><span class="wd-y"></span><span class="wd-g"></span></div>
-            <span class="term-title">portguard — scan log</span>
-            <div class="term-actions"><button class="term-btn" onclick="clearTerm('scan')">✕ bersihkan</button></div>
-          </div>
-          <div class="term-body" id="term-scan"></div>
-        </div>
-      </div>
-
     </div><!-- /p-scan -->
 
     <!-- ══════════ PANEL: KNOCK CLIENT ══════════ -->
     <div class="panel" id="p-client">
-      <div class="demo-banner" id="demo-banner-client">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Demo Mode aktif — knock sequence adalah simulasi, tidak ada paket yang dikirim
-      </div>
       <div class="two-col">
 
         <div class="card">
@@ -863,25 +846,16 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
             <div class="form-group">
               <label>Target Host <span class="req">*</span></label>
               <input id="kc-host" type="text" placeholder="192.168.1.1">
-              <div class="hint">IP router (setelah aturan dipasang di Konfigurasi Router) atau komputer yang menjalankan Knock Server</div>
+              <div class="hint">IP router. Knock dikirim dari browser perangkat ini, jadi akses dibuka untuk perangkat ini</div>
             </div>
             <div class="form-group">
-              <label>Password <span class="req">*</span></label>
-              <div class="pw-wrap">
-                <input id="kc-pw" type="password" placeholder="Password knock"
-                       oninput="updatePreview('kc-pw','kc-preview')">
-                <button class="pw-toggle" onclick="togglePw('kc-pw',this)" title="Tampilkan/sembunyikan">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
+              <label>Urutan Knock <span class="req">*</span></label>
+              <div class="input-row">
+                <input id="kc-p1" type="text" inputmode="numeric" maxlength="5" placeholder="Port 1" oninput="splitSequence(this)">
+                <input id="kc-p2" type="text" inputmode="numeric" maxlength="5" placeholder="Port 2">
+                <input id="kc-p3" type="text" inputmode="numeric" maxlength="5" placeholder="Port 3">
               </div>
-              <div class="hint">Password yang sama harus digunakan di server</div>
-            </div>
-            <div class="form-group">
-              <label>Sequence Port (otomatis)</label>
-              <div class="seq-preview" id="kc-preview">
-                <span class="seq-empty">Masukkan password…</span>
-              </div>
-              <div class="hint">Dihitung dari SHA-256 password</div>
+              <div class="hint">Salin urutan dari pemasangan aturan. Bisa ditempel sekaligus di kolom pertama.</div>
             </div>
             <div class="form-group">
               <label>Jeda Antar Knock (detik)</label>
@@ -893,10 +867,6 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
                 Kirim Knock
               </button>
               <button class="btn btn-ghost" onclick="clearTerm('client')">Bersihkan Log</button>
-              <button class="btn btn-ghost" onclick="fillDemoClient()" style="border-color:var(--accent);color:var(--accent)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                Isi Demo
-              </button>
             </div>
           </div>
         </div>
@@ -921,18 +891,23 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
       </div>
     </div><!-- /p-client -->
 
-    <!-- ══════════ PANEL: KNOCK SERVER ══════════ -->
+    <!-- ══════════ PANEL: KONFIGURASI ROUTER ══════════ -->
     <div class="panel" id="p-router">
+
+      <div class="info-box">
+        Knock dideteksi oleh router sendiri. Setelah aturan terpasang, klien cukup mengetuk <strong>IP router</strong>; komputer ini tidak perlu menyala.
+      </div>
+
       <div class="two-col">
 
+        <!-- KIRI: form -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Aturan Knocking di Router</div>
+            <div class="card-title">Pengaturan Aturan Knocking</div>
           </div>
-          <div class="card-body">
-            <div class="hint" style="margin-bottom:.9rem;padding:.5rem .75rem;background:rgba(37,99,235,.06);border-radius:6px;border-left:3px solid var(--accent)">
-              Knock dideteksi oleh router sendiri. Setelah aturan terpasang, Knock Client cukup mengetuk <strong>IP router</strong>; komputer ini tidak perlu menyala.
-            </div>
+          <div class="card-body rt-form">
+
+            <div class="sec-title">1 · Koneksi ke Router</div>
             <div class="form-group">
               <label>IP MikroTik <span class="req">*</span></label>
               <input id="rt-ip" type="text" placeholder="192.168.50.2">
@@ -951,184 +926,120 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
               <label>Password Router</label>
               <div class="pw-wrap">
                 <input id="rt-router-pw" type="password" placeholder="Password user router">
-                <button class="pw-toggle" onclick="togglePw('rt-router-pw',this)" title="Tampilkan/sembunyikan">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
+                <button class="pw-toggle" onclick="togglePw('rt-router-pw',this)" title="Tampilkan/sembunyikan"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
               </div>
             </div>
-            <div style="border-top:1.5px solid var(--border);margin:1rem 0 .9rem"></div>
+
+            <div class="sec-title">2 · Password Knock</div>
             <div class="form-group">
               <label>Password Knock <span class="req">*</span></label>
               <div class="pw-wrap">
                 <input id="rt-pw" type="password" placeholder="Password knock"
                        oninput="updatePreview('rt-pw','rt-preview')">
-                <button class="pw-toggle" onclick="togglePw('rt-pw',this)" title="Tampilkan/sembunyikan">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
+                <button class="pw-toggle" onclick="togglePw('rt-pw',this)" title="Tampilkan/sembunyikan"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
               </div>
-              <div class="hint">Klien memakai password yang sama</div>
+              <div class="hint">Klien tidak mengetik password, tetapi urutan port di bawah. Bagikan urutan itu ke klien yang berhak.</div>
             </div>
             <div class="form-group">
               <label>Urutan Knock</label>
               <div class="seq-preview" id="rt-preview"><span class="seq-empty">Masukkan password…</span></div>
             </div>
-            <div class="input-row">
+
+            <div class="sec-title">3 · Perlindungan</div>
+            <div class="input-row rt-prot">
               <div class="form-group">
                 <label>Port Dilindungi</label>
                 <input id="rt-ports" type="text" value="22" placeholder="22 atau 21,22,23">
-                <div class="hint">Satu knock membuka semua port ini. Port 8728/8729 ditolak.</div>
               </div>
               <div class="form-group">
                 <label>Akses terbuka (detik)</label>
                 <input id="rt-timeout" type="number" value="60" min="1">
               </div>
             </div>
-            <div class="btn-row">
-              <button class="btn btn-primary" onclick="routerAction('install')">Pasang Aturan</button>
-              <button class="btn btn-ghost" onclick="routerAction('install', true)">Pratinjau</button>
-              <button class="btn btn-ghost" onclick="routerAction('status')">Status</button>
-              <button class="btn btn-danger" onclick="routerAction('remove')">Hapus Aturan</button>
-            </div>
-            <div style="border-top:1.5px solid var(--border);margin:1rem 0 .9rem"></div>
-            <div class="form-group">
-              <label>Tutup akses satu klien</label>
-              <div style="display:flex;gap:.5rem">
-                <input id="rt-revoke-ip" type="text" placeholder="192.168.50.100">
-                <button class="btn btn-ghost" onclick="routerAction('revoke')">Tutup Akses</button>
+            <div class="hint rt-prot-hint">Satu knock membuka semua port yang dilindungi. Port 8728/8729 ditolak.</div>
+
+            <div class="rt-actions">
+              <button class="btn btn-primary btn-block" onclick="routerAction('install')">Pasang Aturan</button>
+              <div class="btn-pair">
+                <button class="btn btn-ghost" onclick="routerAction('install', true)">Pratinjau</button>
+                <button class="btn btn-ghost" onclick="routerAction('status')">Status</button>
               </div>
+              <button class="btn btn-danger-ol btn-block" onclick="routerAction('remove')">Hapus Aturan</button>
             </div>
           </div>
         </div>
 
-        <div class="card" style="align-self:start">
-          <div class="card-header">
-            <div class="card-title">Aturan di Router</div>
-          </div>
-          <div id="rt-message" class="hint" style="padding:.6rem 1rem;display:none"></div>
-          <div id="rt-warnings" style="padding:0 1rem;display:none"></div>
-          <div class="tbl-wrap" id="rt-rules">
-            <div class="empty-state">
-              <p>Belum ada data.<br>Klik <strong>Status</strong> atau <strong>Pratinjau</strong>.</p>
+        <!-- KANAN: hasil -->
+        <div class="rt-side">
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Aturan di Router</div>
+            </div>
+            <div id="rt-message" class="hint" style="padding:.6rem 1.25rem;display:none"></div>
+            <div id="rt-warnings" style="padding:0 1.25rem;display:none"></div>
+            <div class="tbl-wrap" id="rt-rules">
+              <div class="empty-state">
+                <p>Belum ada data.<br>Klik <strong>Status</strong> atau <strong>Pratinjau</strong>.</p>
+              </div>
             </div>
           </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Klien Terotorisasi</div>
+              <div class="hdr-tools">
+                <label class="auto-chk">
+                  <input type="checkbox" id="rt-clients-auto" onchange="toggleClientsAuto(this.checked)"> Otomatis (5 dtk)
+                </label>
+                <button class="btn btn-ghost btn-sm" onclick="loadClients()">Muat Ulang</button>
+              </div>
+            </div>
+            <div class="tbl-wrap" id="rt-clients">
+              <div class="empty-state">
+                <p>Klik <strong>Muat Ulang</strong> untuk melihat IP yang sedang diizinkan.</p>
+              </div>
+            </div>
+            <div class="rt-revoke">
+              <label>Tutup akses satu IP secara manual</label>
+              <div class="revoke-row">
+                <input id="rt-revoke-ip" type="text" placeholder="192.168.50.100">
+                <button class="btn btn-danger-ol" onclick="routerAction('revoke')">Tutup Akses</button>
+              </div>
+            </div>
+          </div>
+
         </div>
 
       </div>
     </div><!-- /p-router -->
 
-    <div class="panel" id="p-server">
-      <div class="demo-banner" id="demo-banner-server">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Demo Mode aktif — server adalah simulasi, tidak ada socket yang dibuka
-      </div>
-      <div class="two-col">
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-              Konfigurasi Knock Server
-            </div>
-            <span class="status-pill off" id="srv-badge">
-              <span class="dot" id="srv-dot"></span>
-              <span id="srv-txt">Stopped</span>
-            </span>
-          </div>
-          <div class="card-body">
-            <div class="form-group">
-              <label>Password Server <span class="req">*</span></label>
-              <div class="pw-wrap">
-                <input id="ks-pw" type="password" placeholder="Password server"
-                       oninput="updatePreview('ks-pw','ks-preview')">
-                <button class="pw-toggle" onclick="togglePw('ks-pw',this)" title="Tampilkan/sembunyikan">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-              </div>
-              <div class="hint">Client harus menggunakan password yang sama</div>
-            </div>
-            <div class="form-group">
-              <label>Sequence yang Didengarkan</label>
-              <div class="seq-preview" id="ks-preview">
-                <span class="seq-empty">Masukkan password…</span>
-              </div>
-              <div class="hint">Dihitung dari SHA-256 password</div>
-            </div>
-            <div class="input-row">
-              <div class="form-group">
-                <label>Port Dilindungi</label>
-                <input id="ks-port" type="number" value="22" min="1" max="65535">
-              </div>
-              <div class="form-group">
-                <label>Auto-tutup (detik)</label>
-                <input id="ks-timeout" type="number" value="60" min="1">
-              </div>
-            </div>
-            <div class="form-group">
-              <label>Bind Address</label>
-              <input id="ks-host" type="text" value="0.0.0.0">
-            </div>
-
-            <!-- MikroTik Integration -->
-            <div style="margin-top:1rem;border-top:1.5px solid var(--border);padding-top:1rem">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
-                <span style="font-size:.78rem;font-weight:700;color:var(--text)">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-                  Integrasi MikroTik
-                </span>
-                <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.75rem;color:var(--muted)">
-                  <input type="checkbox" id="mt-enable" onchange="toggleMikrotik(this.checked)">
-                  Aktifkan
-                </label>
-              </div>
-              <div id="mt-fields" style="display:none">
-                <div class="hint" style="margin-bottom:.75rem;padding:.5rem .75rem;background:rgba(37,99,235,.06);border-radius:6px;border-left:3px solid var(--accent)">
-                  Knock Server akan mengontrol firewall MikroTik via RouterOS API setelah knock berhasil.
-                </div>
-
-                <div id="mt-router-list"></div>
-              </div>
-            </div>
-
-            <div class="btn-row">
-              <button class="btn btn-primary" id="btn-ks-on" onclick="startServer()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                Jalankan Server
-              </button>
-              <button class="btn btn-danger" id="btn-ks-off" disabled onclick="stopServer()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-                Hentikan
-              </button>
-              <button class="btn btn-ghost" onclick="fillDemoServer()" style="border-color:var(--accent);color:var(--accent)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                Isi Demo
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card" style="align-self:start">
-          <div class="card-header">
-            <div class="card-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/></svg>
-              Log Server
-            </div>
-            <button class="btn btn-ghost" style="padding:.35rem .75rem;font-size:.75rem" onclick="clearTerm('server')">Bersihkan</button>
-          </div>
-          <div class="term" style="border-radius:0 0 var(--r) var(--r);box-shadow:none;border:none">
-            <div class="term-bar">
-              <div class="wdots"><span class="wd-r"></span><span class="wd-y"></span><span class="wd-g"></span></div>
-              <span class="term-title">portguard — knock server</span>
-              <div class="term-actions"><button class="term-btn" onclick="clearTerm('server')">✕</button></div>
-            </div>
-            <div class="term-body" id="term-server"></div>
-          </div>
-        </div>
-
-      </div>
-    </div><!-- /p-server -->
 
   </div><!-- .content -->
 </div><!-- .main -->
+
+<!-- ═══════════════ LOGIN ADMIN (menutupi dashboard sampai login) ═══════════════ -->
+<div id="login-screen" style="position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="width:100%;max-width:400px">
+    <div class="card-header"><div class="card-title">PortGuard — Login Admin</div></div>
+    <div class="card-body">
+      <div class="hint" style="margin-bottom:.9rem">Dashboard ini untuk administrator (pemindaian dan konfigurasi router). Pengguna biasa tidak perlu login: cukup membuka alamat IP komputer server dari perangkatnya untuk knock.</div>
+      <div class="form-group">
+        <label>Password Admin</label>
+        <div class="pw-wrap">
+          <input id="adm-pw" type="password" placeholder="Password admin" autocomplete="current-password"
+                 onkeydown="if(event.key==='Enter')adminLogin()">
+          <button class="pw-toggle" onclick="togglePw('adm-pw',this)" title="Tampilkan/sembunyikan">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="adm-msg" class="hint" style="color:var(--red);display:none;margin-bottom:.6rem"></div>
+      <button class="btn btn-primary" onclick="adminLogin()">Masuk</button>
+    </div>
+  </div>
+</div>
 
 <!-- ═══════════════ SCRIPT ════════════════════ -->
 <script>
@@ -1136,51 +1047,98 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
 /* ── TOPBAR CONFIG PER PAGE ─────────────────── */
 const PAGE_META = {
   scan:   { title: 'TCP Port Scanner',    sub: 'Pindai status port pada host target menggunakan TCP Connect Scan' },
-  client: { title: 'Port Knock Client',   sub: 'Kirim urutan knock untuk membuka port yang dilindungi' },
+  client: { title: 'Port Knock Client',   sub: 'Kirim urutan knock dari browser ini untuk membuka port yang dilindungi' },
   router: { title: 'Konfigurasi Router', sub: 'Pasang aturan port knocking langsung di firewall MikroTik melalui RouterOS API' },
-  server: { title: 'Port Knock Server',   sub: 'Jalankan server yang mendengarkan urutan knock masuk' },
 };
 
 /* ── TAB SWITCHING ─────────────────────────── */
 function go(name) {
-  ['scan','client','router','server'].forEach(id => {
+  ['scan','client','router'].forEach(id => {
     document.getElementById('nav-' + id).classList.toggle('active', id === name);
     document.getElementById('p-'   + id).classList.toggle('active', id === name);
   });
   const m = PAGE_META[name];
   document.getElementById('topbar-title').textContent = m.title;
   document.getElementById('topbar-sub').textContent   = m.sub;
-
-  // Server panel: show status pill in topbar
-  const tr = document.getElementById('topbar-right');
-  tr.innerHTML = '';
-  if (name === 'server') {
-    const badge = document.getElementById('srv-badge');
-    if (badge) tr.appendChild(badge.cloneNode(true));
-  }
 }
 
-/* ── SHA-256 ─────────────────────────────────── */
-async function sha256hex(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+/* ── ADMIN LOGIN (dashboard terkunci sampai login) ─────────── */
+function showAdmin(on) {
+  document.getElementById('login-screen').style.display = on ? 'none' : 'flex';
+  if (!on) { const pw = document.getElementById('adm-pw'); if (pw) pw.focus(); }
 }
-async function passwordToPorts(pw, count = 3) {
-  if (!pw) return [];
-  const hex = await sha256hex(pw);
-  return Array.from({length: count}, (_, i) => {
-    let p = parseInt(hex.substring(i * 4, i * 4 + 4), 16);
-    return p < 1024 ? p + 1024 : p;
-  });
+async function checkAdmin() {
+  try {
+    const r = await fetch('/api/admin/status');
+    showAdmin((await r.json()).admin);
+  } catch (e) { showAdmin(false); }
 }
-async function updatePreview(inputId, previewId) {
-  const pw  = document.getElementById(inputId).value;
-  const box = document.getElementById(previewId);
-  if (!pw) { box.innerHTML = '<span class="seq-empty">Masukkan password…</span>'; return; }
-  const ports = await passwordToPorts(pw);
+async function adminLogin() {
+  const msg = document.getElementById('adm-msg');
+  const pw  = document.getElementById('adm-pw');
+  if (!pw.value) { shake('adm-pw'); return; }
+  try {
+    const r = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw.value }),
+    });
+    const d = await r.json();
+    if (d.success) { pw.value = ''; msg.style.display = 'none'; showAdmin(true); }
+    else { msg.textContent = d.message; msg.style.display = 'block'; shake('adm-pw'); }
+  } catch (e) { msg.textContent = 'Gagal menghubungi server'; msg.style.display = 'block'; }
+}
+async function adminLogout() {
+  await fetch('/api/admin/logout', { method: 'POST' });
+  showAdmin(false);
+}
+
+/* ── URUTAN KNOCK (dihitung server dari password) ─────────── */
+let previewTimer = null;
+let lastSequence = [];
+function showSequence(boxId, ports, weak) {
+  const box = document.getElementById(boxId);
+  lastSequence = ports || [];
+  if (!ports || !ports.length) { box.innerHTML = '<span class="seq-empty">Masukkan password…</span>'; return; }
   box.innerHTML = ports.map((p, i) =>
     (i > 0 ? '<span class="seq-arrow">→</span>' : '') + `<span class="seq-chip">${p}</span>`
-  ).join('');
+  ).join('') +
+    ' <button type="button" class="btn btn-ghost" style="margin-left:.5rem;padding:.2rem .6rem" ' +
+    'onclick="copySequence(this)">Salin</button>' +
+    (weak && weak.length ? `<div style="color:var(--red,#dc2626);font-size:.8rem;margin-top:.4rem">Password lemah: ${weak.join(', ')}.</div>` : '');
+}
+function copySequence(btn) {
+  const text = lastSequence.join(' ');
+  const done = () => { btn.textContent = 'Tersalin'; setTimeout(() => { btn.textContent = 'Salin'; }, 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done);
+  else {
+    const t = document.createElement('textarea');
+    t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) { /* abaikan */ }
+    t.remove();
+  }
+}
+function updatePreview(inputId, previewId) {
+  clearTimeout(previewTimer);
+  const pw = document.getElementById(inputId).value;
+  if (!pw) { showSequence(previewId, []); return; }
+  previewTimer = setTimeout(async () => {
+    try {
+      const res = await fetch('/api/knock/ports', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw }),
+      });
+      if (res.status === 401) { showAdmin(false); return; }
+      const data = await res.json();
+      if (document.getElementById(inputId).value !== pw) return;  // sudah berubah lagi
+      showSequence(previewId, data.success ? data.sequence : [], data.weak);
+    } catch (e) { showSequence(previewId, []); }
+  }, 250);
+}
+function splitSequence(first) {
+  const parts = first.value.split(/[^0-9]+/).filter(Boolean);
+  if (parts.length < 2) return;
+  ['kc-p1', 'kc-p2', 'kc-p3'].forEach((id, i) => { document.getElementById(id).value = parts[i] || ''; });
 }
 function togglePw(id, btn) {
   const inp = document.getElementById(id);
@@ -1244,6 +1202,7 @@ async function routerAction(action, dryRun = false) {
         dry_run:  dryRun,
       }),
     });
+    if (res.status === 401) { showAdmin(false); return; }
     const data = await res.json();
     msg.style.color = data.success ? 'var(--green)' : 'var(--red)';
     msg.textContent = (data.success ? '✓ ' : '✗ ') + data.message;
@@ -1253,6 +1212,7 @@ async function routerAction(action, dryRun = false) {
         `<div class="hint" style="color:var(--yellow);margin:.25rem 0">⚠ ${esc(w)}</div>`).join('');
     }
     if (data.rules) renderRouterRules(data.rules);
+    if (data.sequence) showSequence('rt-preview', data.sequence);
   } catch (e) {
     msg.style.color = 'var(--red)';
     msg.textContent = '✗ Gagal menghubungi server';
@@ -1260,9 +1220,10 @@ async function routerAction(action, dryRun = false) {
 }
 
 /* ── TERMINAL ────────────────────────────────── */
-function clearTerm(id) { document.getElementById('term-' + id).innerHTML = ''; }
+function clearTerm(id) { const t = document.getElementById('term-' + id); if (t) t.innerHTML = ''; }
 function writeLine(id, text, cls) {
   const t  = document.getElementById('term-' + id);
+  if (!t) return;
   const el = document.createElement('span');
   el.className = 'ln' + (cls ? ' ' + cls : '');
   el.textContent = text;
@@ -1327,6 +1288,7 @@ function setFilter(f) {
 
 function clearTable() {
   initHosts([]);
+  document.getElementById('scan-res-ip').textContent = '';
   activeFilter = 'all';
   document.querySelectorAll('.ftab').forEach((b,i) => b.classList.toggle('active', i===0));
   document.getElementById('st-open').textContent = '—';
@@ -1356,48 +1318,40 @@ function renderTable() {
     const rows = scanRows
       .filter(r => r.host === host && (activeFilter === 'all' || r.status === activeFilter))
       .sort((a,b) => a.port - b.port);
-    const summary = s.done
-      ? `Open ${s.open} · Filtered ${s.filtered} · Closed ${s.closed} · ${s.dur}`
-      : `Memindai… ${Math.round(s.pct)}%`;
-
     let body;
     if (rows.length) {
       body = rows.map(r => `
         <tr>
-          <td>${r.port}/tcp</td>
+          <td class="port">${r.port}/tcp</td>
           <td>${badgeFor(r.status)}</td>
           <td class="svc">${esc(r.svc) || '—'}</td>
         </tr>`).join('');
     } else {
-      const msg = !s.done ? 'Menunggu hasil…'
+      const msg = !s.done ? '<span class="tbl-spin"></span>Memindai port, hasil akan muncul di sini…'
         : activeFilter === 'all' ? 'Tidak ada port OPEN/FILTERED.'
         : (activeFilter === 'CLOSED' && s.closed > 0)
           ? 'Daftar port CLOSED tidak diambil. Centang <strong>Tampilkan port CLOSED</strong> lalu scan ulang.'
         : `Tidak ada port <strong>${activeFilter}</strong>.`;
-      body = `<tr><td colspan="3" style="text-align:center;color:var(--muted);font-size:.8rem;padding:.6rem">${msg}</td></tr>`;
+      body = `<tr class="note-row"><td colspan="3">${msg}</td></tr>`;
     }
     const hasClosedRows = scanRows.some(r => r.host === host && r.status === 'CLOSED');
     if (activeFilter === 'all' && s.done && s.closed > 0 && !hasClosedRows) {
-      body += `<tr><td colspan="3" style="text-align:center;color:var(--muted);font-size:.8rem;padding:.6rem">
+      body += `<tr class="note-row"><td colspan="3">
                  + ${s.closed} port <strong>CLOSED</strong> tidak ditampilkan (tidak relevan untuk keamanan)
                </td></tr>`;
     }
     return `
-      <tr style="background:#f8fafc">
-        <td colspan="3" style="font-weight:700;padding:.6rem .9rem">
-          ${esc(host)}
-          <span style="font-weight:400;color:var(--muted);font-size:.78rem;margin-left:.5rem">${summary}</span>
-        </td>
-      </tr>${body}`;
+      ${scanHosts.length > 1 ? `<div class="host-head">${esc(host)}</div>` : ''}
+      <table class="scan-tbl">
+        <thead><tr>
+          <th>Port</th><th>Status</th><th>Layanan</th>
+        </tr></thead>
+        <tbody>${body}</tbody>
+      </table>`;
   }).join('');
 
-  wrap.innerHTML = `
-    <table>
-      <thead><tr>
-        <th>Port</th><th>Status</th><th>Layanan</th>
-      </tr></thead>
-      <tbody>${groups}</tbody>
-    </table>`;
+  document.getElementById('scan-res-ip').textContent = scanHosts.length === 1 ? scanHosts[0] : scanHosts.length + ' host';
+  wrap.innerHTML = groups;
 }
 
 function badgeFor(status) {
@@ -1413,7 +1367,8 @@ function sseRead(url, body, onLine, onDone, onError) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   }).then(res => {
-    if (!res.ok) return res.json().then(d => { throw new Error(d.error || 'HTTP ' + res.status); });
+    if (res.status === 401) { showAdmin(false); throw new Error('Login admin diperlukan'); }
+    if (!res.ok) return res.json().then(d => { throw new Error(d.error || d.message || 'HTTP ' + res.status); });
     const reader = res.body.getReader();
     const dec    = new TextDecoder();
     let   buf    = '';
@@ -1459,6 +1414,7 @@ function parseProgress(line, host) {
   const m = line.match(/Progress.*?(\d+)\/(\d+)\s*\(([\d.]+)%\)/);
   if (!m || !hostStats[host]) return;
   hostStats[host].pct = parseFloat(m[3]);
+  renderTable();
   const avg = scanHosts.reduce((a,h) => a + hostStats[h].pct, 0) / scanHosts.length;
   const label = scanHosts.length === 1
     ? 'Port: ' + m[1] + ' / ' + m[2]
@@ -1482,57 +1438,6 @@ function setProgress(pct, label) {
   if (label) document.getElementById('prog-lbl').textContent = label;
 }
 
-/* ── KNOCK SERVER ────────────────────────────── */
-function setSrvState(running) {
-  const badge  = document.getElementById('srv-badge');
-  const dot    = document.getElementById('srv-dot');
-  const txt    = document.getElementById('srv-txt');
-  const btnOn  = document.getElementById('btn-ks-on');
-  const btnOff = document.getElementById('btn-ks-off');
-  if (badge)  badge.className       = running ? 'status-pill on' : 'status-pill off';
-  if (dot)    dot.classList.toggle('pulse', running);
-  if (txt)    txt.textContent       = running ? 'Running' : 'Stopped';
-  if (btnOn)  btnOn.disabled        = running;
-  if (btnOff) btnOff.disabled       = !running;
-}
-
-fetch('/api/knock-server/status')
-  .then(r => r.json())
-  .then(d => { if (d.running) setSrvState(true); })
-  .catch(() => {});
-
-/* ══════════════════════════════════════
-   DEMO MODE
-══════════════════════════════════════ */
-let demoMode        = false;
-let _demoSrvTimer   = null;
-let _demoSrvRunning = false;
-let _demoSrvState   = null;
-
-function onDemoToggle(on) {
-  demoMode = on;
-  ['scan','client','server'].forEach(id => {
-    const b = document.getElementById('demo-banner-' + id);
-    if (b) b.classList.toggle('show', on);
-  });
-  if (!on) {
-    if (_demoSrvTimer) { clearTimeout(_demoSrvTimer); _demoSrvTimer = null; }
-    _demoSrvRunning = false;
-    setSrvState(false);
-    clearTerm('server');
-  }
-}
-
-/* ── DEMO: TCP SCAN ─────────────────────────── */
-const DEMO_SCAN_OPEN     = [22, 80, 443, 3306, 8080];
-const DEMO_SCAN_FILTERED = [23, 25, 135, 139, 445];
-const COMMON_SVC = {
-  21:'ftp', 22:'ssh', 23:'telnet', 25:'smtp', 53:'domain',
-  80:'http', 110:'pop3', 135:'msrpc', 139:'netbios-ssn',
-  143:'imap', 443:'https', 445:'microsoft-ds', 3306:'mysql',
-  3389:'ms-wbt-server', 8080:'http-proxy', 8443:'https-alt',
-};
-
 function parseHosts(raw) {
   return [...new Set(raw.split(',').map(h => h.trim()).filter(Boolean))];
 }
@@ -1542,8 +1447,6 @@ const SCAN_BTN_LABEL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="cu
 async function runScan() {
   const hosts = parseHosts(document.getElementById('s-host').value);
   if (!hosts.length) { shake('s-host'); return; }
-
-  if (demoMode) { await demoScan(hosts); return; }
 
   initHosts(hosts);
   clearTerm('scan');
@@ -1600,431 +1503,116 @@ async function runScan() {
   });
 }
 
-async function demoScan(hosts) {
-  const portsStr = document.getElementById('s-ports').value.trim() || '1-1024';
-  let totalPorts = 1024;
-  const rng = portsStr.match(/^(\d+)-(\d+)$/);
-  if (rng) totalPorts = parseInt(rng[2]) - parseInt(rng[1]) + 1;
 
-  initHosts(hosts);
-  clearTerm('scan');
-  updateStatCards();
-  renderTable();
+/* ── KNOCK CLIENT (dikirim dari browser ini) ─────────────────
+   Knock dikirim oleh browser perangkat yang membuka halaman ini, bukan oleh
+   server, sehingga router mencatat IP perangkat tersebut. */
 
-  const btn = document.getElementById('btn-scan');
-  btn.disabled = true;
-  btn.innerHTML = spinnerIcon() + ' Scanning…';
-  document.getElementById('scan-prog').style.display = 'block';
-  setProgress(0, 'Memulai…');
-
-  const multi = hosts.length > 1;
-
-  await Promise.all(hosts.map(async (host, hi) => {
-    const out = (line, cls) => writeLine('scan', (multi ? `[${host}] ` : '') + line, cls);
-    const t0 = Date.now();
-    // host berikutnya sedikit beda hasilnya supaya terlihat realistis
-    const openPorts     = DEMO_SCAN_OPEN.filter((_, i) => (i + hi) % 4 !== 3);
-    const filteredPorts = DEMO_SCAN_FILTERED.filter((_, i) => (i + hi) % 3 !== 2);
-
-    out(`[*] PortGuard TCP Connect Scan — target: ${host}`, 'ln-info');
-    out(`[*] Port range: ${portsStr} | Threads: 50 | Timeout: 1.0s`, 'ln-info');
-
-    const steps = 12;
-    for (let i = 1; i <= steps; i++) {
-      await delay(120 + hi * 30);
-      const scanned = Math.round((i / steps) * totalPorts);
-      parseProgress(`Progress: ${scanned}/${totalPorts} (${((i / steps) * 90).toFixed(1)}%)`, host);
-    }
-
-    for (const p of openPorts) {
-      const line = `${p}    OPEN     ${COMMON_SVC[p] || ''}`;
-      parseAndAddRow(line, host);
-      out(line, 'ln-ok');
-      await delay(60);
-    }
-    for (const p of filteredPorts) {
-      const line = `${p}    FILTERED`;
-      parseAndAddRow(line, host);
-      out(line, 'ln-warn');
-      await delay(40);
-    }
-
-    const dur    = ((Date.now() - t0) / 1000).toFixed(2);
-    const closed = totalPorts - openPorts.length - filteredPorts.length;
-    const summary = [
-      [`Open     : ${openPorts.length}`, 'ln-ok'],
-      [`Filtered : ${filteredPorts.length}`, 'ln-warn'],
-      [`Closed   : ${closed}`, 'ln-dim'],
-      [`Scan duration : ${dur}`, 'ln-info'],
-    ];
-    for (const [line, cls] of summary) { parseSummary(line, host); out(line, cls); }
-  }));
-
-  setProgress(100, multi ? `Selesai — ${hosts.length} router` : 'Selesai');
-  btn.disabled = false;
-  btn.innerHTML = SCAN_BTN_LABEL;
+// Satu koneksi TCP (SYN) ke host:port dari browser ini. Hasil fetch tidak penting:
+// router sudah mencatat ketukan begitu paket SYN tiba.
+async function sendKnock(host, port, timeoutMs) {
+  const ctl   = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    await fetch(`http://${host}:${port}/`, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal });
+  } catch (e) { /* ditolak / timeout / bukan HTTP: tidak masalah */ }
+  clearTimeout(timer);
 }
+function pause(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-/* ── DEMO: KNOCK CLIENT ─────────────────────── */
+const KC_BTN_LABEL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Kirim Knock';
+
 async function runKnockClient() {
   const host = document.getElementById('kc-host').value.trim();
-  const pw   = document.getElementById('kc-pw').value.trim();
-  if (!host) { shake('kc-host'); return; }
-  if (!pw)   { shake('kc-pw');   return; }
-
-  if (demoMode) { await demoKnockClient(host, pw); return; }
+  const ports = ['kc-p1', 'kc-p2', 'kc-p3'].map(id => parseInt(document.getElementById(id).value, 10));
+  if (!host || !/^[A-Za-z0-9.\-]+$/.test(host)) { shake('kc-host'); return; }
+  const bad = ['kc-p1', 'kc-p2', 'kc-p3'].find((id, i) => !(ports[i] >= 1 && ports[i] <= 65535));
+  if (bad) { shake(bad); return; }
 
   const btn = document.getElementById('btn-kc');
+  const log = (msg, cls) => writeLine('client', msg, cls);
   btn.disabled = true;
   btn.innerHTML = spinnerIcon() + ' Mengirim…';
   clearTerm('client');
-
-  sseRead('/api/knock-client', {
-    target: host, password: pw,
-    delay: parseFloat(document.getElementById('kc-delay').value) || 0.5,
-  },
-  function(d) { if (!d.progress) writeLine('client', d.line, classify(d.line)); },
-  function() {
-    btn.disabled = false;
-    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Kirim Knock';
-  },
-  function(err) {
-    writeLine('client', '[ERROR] ' + err.message, 'ln-err');
-    btn.disabled = false;
-    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Kirim Knock';
-  });
-}
-
-async function demoKnockClient(host, pw) {
-  // Cek server harus aktif dulu
-  if (!_demoSrvRunning) {
-    writeLine('client', '[ERROR] Knock Server belum aktif!', 'ln-err');
-    writeLine('client', '[*] Pergi ke menu Knock Server dan klik "Jalankan Server" dulu.', 'ln-warn');
-    return;
-  }
-
-  const btn = document.getElementById('btn-kc');
-  btn.disabled = true;
-  btn.innerHTML = spinnerIcon() + ' Mengirim…';
-  clearTerm('client');
-
-  const clientPorts = await passwordToPorts(pw);
-  const serverPorts = _demoSrvState.ports;
-  const delayMs     = Math.round((parseFloat(document.getElementById('kc-delay').value) || 0.5) * 1000);
-  const openPort    = _demoSrvState.openPort;
-  const timeout     = _demoSrvState.timeout;
-  const clientIp    = '192.168.1.' + (Math.floor(Math.random() * 50) + 10);
-  const ts          = () => new Date().toLocaleTimeString('id-ID', {hour12:false});
-
-  const srvLine = (msg, cls) => { if (_demoSrvRunning) writeLine('server', msg, cls); };
-  const cliLine = (msg, cls) => writeLine('client', msg, cls);
-
-  // Cek apakah password cocok dengan server
-  const pwMatch = pw === _demoSrvState.pw;
-
-  cliLine('='.repeat(48), 'ln-hdr');
-  cliLine(`[*] Target  : ${host}`, 'ln-info');
-  cliLine(`[*] Sequence: ${clientPorts.join(' → ')}`, 'ln-info');
-  cliLine('='.repeat(48), 'ln-hdr');
-  await delay(400);
-
-  srvLine('-'.repeat(52), 'ln-dim');
-  srvLine(`[${ts()}] Koneksi masuk dari ${clientIp} — memulai sequence`, 'ln-info');
-
-  for (let i = 0; i < clientPorts.length; i++) {
-    const srcPort = Math.floor(Math.random() * 20000) + 40000;
-
-    // Log client: mengirim
-    cliLine(`[*] Knocking port ${clientPorts[i]}…`, 'ln-info');
-    await delay(Math.round(delayMs * 0.4));
-
-    // Log server: menerima (sedikit lebih lambat dari client)
-    if (pwMatch) {
-      srvLine(`[${ts()}] TCP dari ${clientIp}:${srcPort} → port ${clientPorts[i]}`, 'ln-info');
-    }
-    await delay(Math.round(delayMs * 0.6));
-
-    // Log client: konfirmasi terkirim
-    cliLine(`[OK] Port ${clientPorts[i]} — koneksi TCP berhasil`, 'ln-ok');
-    await delay(150);
-
-    // Log server: validasi
-    if (pwMatch) {
-      srvLine(`[${ts()}] Knock ${i+1}/${clientPorts.length} BENAR (port ${clientPorts[i]})${i+1 < clientPorts.length ? ' — lanjut…' : ''}`, 'ln-ok');
-    } else {
-      srvLine(`[${ts()}] Knock ${i+1}/${clientPorts.length} SALAH (port ${clientPorts[i]}) — sequence direset`, 'ln-err');
-    }
-    await delay(200);
-  }
-
-  cliLine('-'.repeat(48), 'ln-dim');
-  await delay(300);
-
-  if (pwMatch) {
-    // Sukses
-    cliLine('[OK] Sequence lengkap terkirim!', 'ln-ok');
-    cliLine(`[OK] Port ${openPort} (SSH) sekarang terbuka untuk IP kamu`, 'ln-event-ok');
-    cliLine(`[*] Port akan tertutup otomatis dalam ${timeout} detik`, 'ln-info');
-
-    srvLine('-'.repeat(52), 'ln-dim');
-    await delay(200);
-    srvLine(`[${ts()}] Sequence LENGKAP dari ${clientIp} — autentikasi berhasil!`, 'ln-event-ok');
-    await delay(300);
-    srvLine(`[${ts()}] Menambahkan firewall rule: ACCEPT ${clientIp} → port ${openPort}/tcp`, 'ln-info');
-    await delay(300);
-    srvLine(`[${ts()}] Port ${openPort} (SSH) TERBUKA untuk ${clientIp}`, 'ln-event-ok');
-    srvLine(`[${ts()}] Rule otomatis dihapus dalam ${timeout} detik`, 'ln-warn');
-    srvLine(`[${ts()}] Kembali menunggu knock baru…`, 'ln-dim');
-
-    // Timeout tutup port
-    if (_demoSrvTimer) clearTimeout(_demoSrvTimer);
-    _demoSrvTimer = setTimeout(async () => {
-      if (!_demoSrvRunning) return;
-      srvLine('-'.repeat(52), 'ln-dim');
-      srvLine(`[${ts()}] Timeout! Menghapus firewall rule untuk ${clientIp}`, 'ln-warn');
-      await delay(200);
-      srvLine(`[${ts()}] Port ${openPort} DITUTUP untuk ${clientIp}`, 'ln-err');
-      srvLine(`[${ts()}] Kembali menunggu knock baru…`, 'ln-dim');
-      _demoSrvTimer = null;
-    }, Math.min(timeout * 1000, 8000));
-  } else {
-    // Gagal — password beda
-    cliLine('[FAIL] Sequence ditolak server!', 'ln-err');
-    cliLine('[*] Pastikan password client sama dengan server.', 'ln-warn');
-    srvLine(`[${ts()}] Sequence dari ${clientIp} GAGAL — sequence direset`, 'ln-err');
-  }
-
-  btn.disabled = false;
-  btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Kirim Knock';
-}
-
-/* ── DEMO: KNOCK SERVER ─────────────────────── */
-async function startServer() {
-  const pw = document.getElementById('ks-pw').value.trim();
-  if (!pw) { shake('ks-pw'); return; }
-
-  if (demoMode) { await demoStartServer(pw); return; }
-
-  clearTerm('server');
-  setSrvState(true);
-  sseRead('/api/knock-server/start', {
-    password:  pw,
-    open_port: parseInt(document.getElementById('ks-port').value) || 22,
-    timeout:   parseFloat(document.getElementById('ks-timeout').value) || 60,
-    host:      document.getElementById('ks-host').value.trim() || '0.0.0.0',
-    ...getMikrotikParams(),
-  },
-  function(d) { if (!d.progress) writeLine('server', d.line, classify(d.line)); },
-  function()  { setSrvState(false); },
-  function(err) {
-    writeLine('server', '[ERROR] ' + err.message, 'ln-err');
-    setSrvState(false);
-  });
-}
-
-async function demoStartServer(pw) {
-  clearTerm('server');
-  setSrvState(true);
-  _demoSrvRunning = true;
-
-  // Simpan state server supaya bisa diakses oleh client
-  const ports    = await passwordToPorts(pw);
-  const openPort = parseInt(document.getElementById('ks-port').value) || 22;
-  const timeout  = parseInt(document.getElementById('ks-timeout').value) || 60;
-  _demoSrvState  = { ports, openPort, timeout, pw };
-
-  const ts = () => new Date().toLocaleTimeString('id-ID', {hour12:false});
-  const srvLine = (msg, cls) => { if (_demoSrvRunning) writeLine('server', msg, cls); };
-
-  srvLine('='.repeat(52), 'ln-hdr');
-  srvLine('[*] PortGuard Knock Server v1.0.0 dimulai', 'ln-info');
-  srvLine(`[*] Bind address : 0.0.0.0`, 'ln-info');
-  srvLine(`[*] Knock ports  : ${ports.join(', ')}`, 'ln-info');
-  srvLine(`[*] Protected    : port ${openPort} (SSH)`, 'ln-info');
-  srvLine(`[*] Rule timeout : ${timeout} detik`, 'ln-info');
-  srvLine('='.repeat(52), 'ln-hdr');
-  await delay(500); if (!_demoSrvRunning) return;
-  srvLine(`[${ts()}] Listener aktif di ${ports.length} port knock`, 'ln-ok');
-  srvLine(`[${ts()}] Menunggu koneksi masuk…`, 'ln-dim');
-}
-
-function stopServer() {
-  if (_demoSrvTimer)   { clearTimeout(_demoSrvTimer); _demoSrvTimer = null; }
-  _demoSrvRunning = false;
-  _demoSrvState   = null;
-  if (!demoMode) {
-    fetch('/api/knock-server/stop', { method: 'POST' })
-      .then(() => { setSrvState(false); writeLine('server', '[*] Server dihentikan.', 'ln-warn'); })
-      .catch(err => writeLine('server', '[ERROR] ' + err.message, 'ln-err'));
-  } else {
-    setSrvState(false);
-    const ts = new Date().toLocaleTimeString('id-ID', {hour12:false});
-    writeLine('server', `[${ts}] Server dihentikan oleh pengguna.`, 'ln-warn');
-  }
-}
-
-/* ── MIKROTIK MULTI-ROUTER ───────────────────── */
-let _routerCount = 0;
-
-function toggleMikrotik(on) {
-  document.getElementById('mt-fields').style.display = on ? 'block' : 'none';
-  if (on && _routerCount === 0) addRouter();
-}
-
-function addRouter() {
-  _routerCount++;
-  const idx = _routerCount;
-  const list = document.getElementById('mt-router-list');
-  const div = document.createElement('div');
-  div.id = `mt-router-${idx}`;
-  div.style.cssText = 'border:1px solid var(--border);border-radius:8px;padding:.75rem;margin-bottom:.75rem;position:relative';
-  div.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
-      <span style="font-size:.75rem;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:.4rem">
-        <span id="mt-dot-${idx}" style="width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block"></span>
-        Router ${idx}
-        <span id="mt-label-${idx}" style="font-weight:400;color:var(--muted)">— belum di-test</span>
-      </span>
-      ${idx > 1 ? `<button onclick="removeRouter(${idx})" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:.75rem">✕ Hapus</button>` : ''}
-    </div>
-    <div class="form-group">
-      <label>IP MikroTik <span class="req">*</span></label>
-      <input id="mt-ip-${idx}" type="text" placeholder="192.168.1.1">
-    </div>
-    <div class="input-row">
-      <div class="form-group">
-        <label>Username</label>
-        <input id="mt-user-${idx}" type="text" value="admin">
-      </div>
-      <div class="form-group">
-        <label>API Port</label>
-        <input id="mt-api-port-${idx}" type="number" value="8728">
-      </div>
-    </div>
-    <div class="form-group">
-      <label>Password MikroTik</label>
-      <div class="pw-wrap">
-        <input id="mt-pw-${idx}" type="password" placeholder="Password router">
-        <button class="pw-toggle" onclick="togglePw('mt-pw-${idx}',this)">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="btn-row" style="margin-top:.5rem">
-      <button class="btn btn-ghost" style="font-size:.75rem" onclick="testMikrotik(${idx})">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-        Test Koneksi
-      </button>
-    </div>
-    <div id="mt-status-${idx}" style="display:none;margin-top:.5rem;font-size:.78rem;padding:.4rem .75rem;border-radius:6px"></div>
-  `;
-  list.appendChild(div);
-}
-
-function removeRouter(idx) {
-  const el = document.getElementById(`mt-router-${idx}`);
-  if (el) el.remove();
-}
-
-async function testMikrotik(idx) {
-  const ip  = document.getElementById(`mt-ip-${idx}`).value.trim();
-  if (!ip) { shake(`mt-ip-${idx}`); return; }
-
-  const statusEl = document.getElementById(`mt-status-${idx}`);
-  statusEl.style.display = 'none';
 
   try {
-    const res = await fetch('/api/mikrotik/test', {
+    const gap   = Math.round((parseFloat(document.getElementById('kc-delay').value) || 0.5) * 1000);
+
+    log('='.repeat(48), 'ln-hdr');
+    log(`[*] Target : ${host}`, 'ln-info');
+    log(`[*] Knocks : ${ports.length}  (dikirim dari browser ini)`, 'ln-info');
+    log('='.repeat(48), 'ln-hdr');
+
+    for (let i = 0; i < ports.length; i++) {
+      log(`[*] Knock ${i + 1}/${ports.length} ...`, 'ln-info');
+      await sendKnock(host, ports[i], 400);
+      log(`[OK] Knock ${i + 1}/${ports.length} terkirim`, 'ln-ok');
+      if (i < ports.length - 1) await pause(gap);
+    }
+
+    log('-'.repeat(48), 'ln-dim');
+    log('[OK] Seluruh knock sudah terkirim.', 'ln-ok');
+    log('[i] Cek langsung dengan mengakses layanan yang dilindungi (mis. Winbox/SSH) dari perangkat ini.', 'ln-warn');
+    log('    Jika tidak bisa diakses, kemungkinan urutan knock salah. Periksa urutan lalu coba kirim ulang.', 'ln-warn');
+  } catch (e) {
+    log('[ERROR] ' + e.message, 'ln-err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = KC_BTN_LABEL;
+  }
+}
+
+/* ── KLIEN TEROTORISASI (isi address list portguard-authorized) ── */
+let clientsTimer = null;
+function renderClients(list) {
+  const wrap = document.getElementById('rt-clients');
+  if (!list || !list.length) {
+    wrap.innerHTML = '<div class="empty-state"><p>Belum ada klien yang diizinkan.</p></div>';
+    return;
+  }
+  const rows = list.map(c =>
+    `<tr><td>${esc(c.address)}</td><td>${esc(c.timeout || '-')}</td>` +
+    `<td><button class="btn btn-danger" data-ip="${esc(c.address)}" onclick="revokeClient(this.dataset.ip)">Tutup Akses</button></td></tr>`
+  ).join('');
+  wrap.innerHTML = '<table><thead><tr><th>IP Klien</th><th>Sisa Waktu</th><th></th></tr></thead>' +
+                   `<tbody>${rows}</tbody></table>`;
+}
+async function loadClients(silent = false) {
+  const ip = document.getElementById('rt-ip').value.trim();
+  if (!ip) { if (!silent) shake('rt-ip'); return; }
+  try {
+    const res = await fetch('/api/router/clients', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         mikrotik_ip:       ip,
-        mikrotik_user:     document.getElementById(`mt-user-${idx}`).value.trim() || 'admin',
-        mikrotik_password: document.getElementById(`mt-pw-${idx}`).value,
-        mikrotik_api_port: parseInt(document.getElementById(`mt-api-port-${idx}`).value) || 8728,
+        mikrotik_user:     document.getElementById('rt-user').value.trim() || 'admin',
+        mikrotik_password: document.getElementById('rt-router-pw').value,
+        mikrotik_api_port: parseInt(document.getElementById('rt-api-port').value) || 8728,
       }),
     });
+    if (res.status === 401) { showAdmin(false); return; }
     const data = await res.json();
-    const dot   = document.getElementById(`mt-dot-${idx}`);
-    const label = document.getElementById(`mt-label-${idx}`);
-    statusEl.style.display = 'block';
-    if (data.success) {
-      statusEl.style.cssText += ';background:rgba(22,163,74,.08);color:var(--green);border:1px solid rgba(22,163,74,.2)';
-      statusEl.textContent = '✓ ' + data.message;
-      if (dot)   dot.style.background   = '#16a34a';
-      if (label) label.textContent      = '— terhubung';
-      if (label) label.style.color      = 'var(--green)';
-    } else {
-      statusEl.style.cssText += ';background:rgba(220,38,38,.08);color:var(--red);border:1px solid rgba(220,38,38,.2)';
-      statusEl.textContent = '✗ ' + data.message;
-      if (dot)   dot.style.background   = '#dc2626';
-      if (label) label.textContent      = '— gagal';
-      if (label) label.style.color      = 'var(--red)';
+    if (data.success) { renderClients(data.clients); return; }
+    if (!silent) {
+      const msg = document.getElementById('rt-message');
+      msg.style.display = 'block'; msg.style.color = 'var(--red)';
+      msg.textContent = '✗ ' + data.message;
     }
-  } catch(e) {
-    statusEl.style.display = 'block';
-    statusEl.style.cssText += ';background:rgba(220,38,38,.08);color:var(--red)';
-    statusEl.textContent = '✗ Gagal menghubungi server';
-    const dot = document.getElementById(`mt-dot-${idx}`);
-    if (dot) dot.style.background = '#dc2626';
-  }
+  } catch (e) { /* abaikan; coba lagi pada putaran berikutnya */ }
+}
+function toggleClientsAuto(on) {
+  clearInterval(clientsTimer);
+  clientsTimer = on ? setInterval(() => loadClients(true), 5000) : null;
+  if (on) loadClients(true);
+}
+async function revokeClient(addr) {
+  document.getElementById('rt-revoke-ip').value = addr;
+  await routerAction('revoke');
+  loadClients(true);
 }
 
-function getMikrotikParams() {
-  if (!document.getElementById('mt-enable').checked) return {};
-  const routers = [];
-  for (let i = 1; i <= _routerCount; i++) {
-    const ipEl = document.getElementById(`mt-ip-${i}`);
-    if (!ipEl) continue;
-    const ip = ipEl.value.trim();
-    if (!ip) continue;
-    routers.push({
-      ip,
-      user:     document.getElementById(`mt-user-${i}`).value.trim() || 'admin',
-      password: document.getElementById(`mt-pw-${i}`).value,
-      api_port: parseInt(document.getElementById(`mt-api-port-${i}`).value) || 8728,
-    });
-  }
-  return routers.length ? { routers } : {};
-}
-
-/* ── FILL DEMO FIELDS ───────────────────────── */
-function fillDemoScan() {
-  document.getElementById('s-host').value    = '192.168.1.1';
-  document.getElementById('s-ports').value   = '1-1024';
-  document.getElementById('s-timeout').value = '1.0';
-  document.getElementById('s-threads').value = '50';
-  // aktifkan demo mode otomatis
-  const chk = document.getElementById('demo-chk');
-  if (!chk.checked) { chk.checked = true; onDemoToggle(true); }
-}
-
-function fillDemoClient() {
-  document.getElementById('kc-host').value  = '192.168.1.1';
-  document.getElementById('kc-delay').value = '0.5';
-  // set password dan update preview
-  const inp = document.getElementById('kc-pw');
-  inp.value = 'portguard123';
-  inp.type  = 'text';
-  updatePreview('kc-pw', 'kc-preview');
-  const chk = document.getElementById('demo-chk');
-  if (!chk.checked) { chk.checked = true; onDemoToggle(true); }
-}
-
-function fillDemoServer() {
-  const inp = document.getElementById('ks-pw');
-  inp.value = 'portguard123';
-  inp.type  = 'text';
-  updatePreview('ks-pw', 'ks-preview');
-  document.getElementById('ks-port').value    = '22';
-  document.getElementById('ks-timeout').value = '60';
-  document.getElementById('ks-host').value    = '0.0.0.0';
-  const chk = document.getElementById('demo-chk');
-  if (!chk.checked) { chk.checked = true; onDemoToggle(true); }
-}
-
-function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
-
+checkAdmin();
 </script>
 </body>
 </html>

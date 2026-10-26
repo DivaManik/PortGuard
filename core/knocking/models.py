@@ -1,14 +1,11 @@
 """Data models for port knocking operations.
 
-Defines the core data structures used by both the knock server and client:
+Defines the data structures used by the knock client:
 - KnockStatus: Enum representing possible outcomes of a knock attempt.
-- KnockSequence: Configuration for the knock port sequence and target.
-- ClientKnockState: Per-client tracking of knock progress on the server.
 - KnockResult: Final outcome of a client knock attempt.
 """
 
-import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 
 
@@ -25,42 +22,6 @@ class KnockStatus(Enum):
     FAILED = "failed"
     IN_PROGRESS = "in_progress"
     TIMEOUT = "timeout"
-
-
-@dataclass
-class KnockSequence:
-    """Configuration for a port knocking sequence.
-
-    Attributes:
-        ports: Ordered list of ports that must be knocked.
-        open_port: The protected port to open on successful knock.
-        timeout: Seconds to keep the protected port open after unlock.
-    """
-
-    ports: list[int]
-    open_port: int = 22
-    timeout: float = 60.0
-
-
-@dataclass
-class ClientKnockState:
-    """Tracks a single client's progress through a knock sequence.
-
-    The server maintains one instance per client IP.  The state is
-    advanced when the correct next port is knocked, and reset entirely
-    when an incorrect port is received or the sequence completes.
-
-    Attributes:
-        client_ip: The IP address of the knocking client.
-        current_index: Number of correct knocks received so far (0-based).
-        last_knock_time: Timestamp of the most recent knock.
-        completed: Whether the full sequence has been completed.
-    """
-
-    client_ip: str
-    current_index: int = 0
-    last_knock_time: float = field(default_factory=time.time)
-    completed: bool = False
 
 
 @dataclass

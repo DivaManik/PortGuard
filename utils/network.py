@@ -22,6 +22,19 @@ def resolve_host(host: str) -> str:
         raise ValueError(f"Cannot resolve host '{host}': {e}") from e
 
 
+def local_ip_for(host: str) -> str | None:
+    """Return this machine's IPv4 address on the route to *host* (None if unknown).
+
+    Nothing is sent: connecting a UDP socket only makes the OS pick the route.
+    """
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect((host, 9))
+            return sock.getsockname()[0]
+    except OSError:
+        return None
+
+
 def validate_ip(ip_string: str) -> bool:
     """Check whether a string is a valid IPv4 or IPv6 address."""
     try:

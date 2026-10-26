@@ -14,23 +14,14 @@ from cli.display import (
     print_banner,
     print_error,
     print_knock_config,
-    print_knock_event,
     print_knock_progress,
     print_knock_result,
-    print_knock_server_config,
     print_progress,
     print_router_rules,
     print_scan_config,
     print_scan_results,
 )
 from config.settings import MAX_THREADS
-
-
-def _seconds_to_hhmmss(seconds: int) -> str:
-    h = seconds // 3600
-    m = (seconds % 3600) // 60
-    s = seconds % 60
-    return f"{h:02d}:{m:02d}:{s:02d}"
 
 
 def run() -> None:
@@ -48,8 +39,6 @@ def run() -> None:
         _run_scan(args)
     elif args.command == "router-setup":
         _run_router_setup(args)
-    elif args.command == "knock-server":
-        _run_knock_server(args)
     elif args.command == "knock-client":
         _run_knock_client(args)
 
@@ -71,6 +60,10 @@ def _run_scan(args: object) -> None:
 
     if not 1 <= args.threads <= MAX_THREADS:
         print_error(f"Threads must be between 1 and {MAX_THREADS}")
+        sys.exit(1)
+
+    if args.retries < 0:
+        print_error("Retries must be 0 or greater")
         sys.exit(1)
 
     # ---- Parse port specification ----
@@ -109,6 +102,8 @@ def _run_scan(args: object) -> None:
     scanner = TCPConnectScanner(
         timeout=args.timeout,
         max_threads=args.threads,
+        retries=args.retries,
+        fast_refusal=not args.no_fast_refusal,
     )
 
     try:
@@ -137,7 +132,7 @@ def _run_router_setup(args: object, configurator=None) -> None:
         build_rules,
         plan_warnings,
     )
-    from utils.network import parse_ports
+    from utils.network import local_ip_for, parse_ports
 
     if args.action == "revoke" and not args.ip:
         print_error("revoke membutuhkan --ip")
@@ -145,16 +140,23 @@ def _run_router_setup(args: object, configurator=None) -> None:
 
     knock_ports: list[int] = []
     protected: list[int] = []
+    trusted_ip = None
     if args.action == "install":
         if not args.password:
             print_error("install membutuhkan --password")
             sys.exit(1)
         from config.settings import KNOCK_PORT_COUNT
         from utils.crypto import password_to_ports
+        from utils.password_policy import weak_reasons
+        weak = weak_reasons(args.password)
+        if weak:
+            print_error("Password terlalu lemah: " + ", ".join(weak))
+            sys.exit(1)
+        trusted_ip = local_ip_for(args.mikrotik)
         try:
             protected = parse_ports(args.protect)
             knock_ports = password_to_ports(args.password, KNOCK_PORT_COUNT)
-            plan = build_rules(knock_ports, protected, int(args.timeout))
+            plan = build_rules(knock_ports, protected, int(args.timeout), trusted_ip)
         except ValueError as exc:
             print_error(str(exc))
             sys.exit(1)
@@ -181,7 +183,7 @@ def _run_router_setup(args: object, configurator=None) -> None:
 
     try:
         if args.action == "install":
-            configurator.install(knock_ports, protected, int(args.timeout))
+            configurator.install(knock_ports, protected, int(args.timeout), trusted_ip)
             sys.stdout.write("[OK] Aturan terpasang.\n")
             print_router_rules(configurator.status())
         elif args.action == "status":
@@ -196,95 +198,6 @@ def _run_router_setup(args: object, configurator=None) -> None:
     except Exception as exc:
         print_error(f"Operasi router gagal: {exc}")
         sys.exit(1)
-
-
-# ------------------------------------------------------------------ #
-#  Subcommand: knock-server
-# ------------------------------------------------------------------ #
-
-def _run_knock_server(args: object) -> None:
-    """Start the port knocking server."""
-    from core.knocking.knock_server import KnockServer
-    from core.knocking.models import KnockSequence
-    from utils.network import parse_ports
-
-    # ---- Derive sequence dari password atau sequence manual ----
-    if args.sequence:
-        try:
-            sequence_ports = parse_ports(args.sequence)
-        except ValueError as exc:
-            print_error(str(exc))
-            sys.exit(1)
-    else:
-        from utils.crypto import password_to_ports
-        from config.settings import KNOCK_PORT_COUNT
-        sequence_ports = password_to_ports(args.password, KNOCK_PORT_COUNT)
-        sys.stdout.write(
-            f"[*] Password        : {'*' * len(args.password)}\n"
-            f"[*] Sequence (hash) : {' -> '.join(str(p) for p in sequence_ports)}\n"
-        )
-
-    if args.open_port < 1 or args.open_port > 65535:
-        print_error("Open port must be between 1 and 65535")
-        sys.exit(1)
-
-    if args.timeout <= 0:
-        print_error("Timeout must be a positive number")
-        sys.exit(1)
-
-    knock_seq = KnockSequence(
-        ports=sequence_ports,
-        open_port=args.open_port,
-        timeout=args.timeout,
-    )
-
-    # ---- Display configuration ----
-    print_knock_server_config(
-        host=args.host,
-        sequence=sequence_ports,
-        open_port=args.open_port,
-        timeout=args.timeout,
-    )
-
-    # ---- Select firewall backend(s) ----
-    firewalls = []
-    if args.mikrotik:
-        from core.knocking.firewall import MikroTikApiBackend
-        rule_timeout = _seconds_to_hhmmss(int(args.timeout))
-        for router_ip in args.mikrotik:
-            fw = MikroTikApiBackend(
-                router_ip=router_ip,
-                username=args.mikrotik_user,
-                password=args.mikrotik_password,
-                api_port=args.mikrotik_api_port,
-                rule_timeout=rule_timeout,
-            )
-            sys.stdout.write(
-                f"[*] Firewall mode   : MikroTik API ({router_ip})\n"
-                f"[*] MikroTik user   : {args.mikrotik_user}\n"
-                f"[*] API port        : {args.mikrotik_api_port}\n"
-            )
-            success, msg = fw.test_connection()
-            sys.stdout.write(f"[*] Koneksi MikroTik: {msg}\n")
-            if not success:
-                print_error(f"Gagal terhubung ke MikroTik {router_ip}. Periksa IP, user, dan password.")
-                sys.exit(1)
-            firewalls.append(fw)
-
-    # ---- Start server ----
-    server = KnockServer(
-        host=args.host,
-        sequence=knock_seq,
-        firewall=firewalls if firewalls else None,
-        on_event=print_knock_event,
-    )
-
-    try:
-        server.start()
-        server.wait()
-    except KeyboardInterrupt:
-        server.stop()
-        sys.stdout.write("\n[*] Server stopped.\n")
 
 
 # ------------------------------------------------------------------ #
@@ -309,7 +222,6 @@ def _run_knock_client(args: object) -> None:
         sequence_ports = password_to_ports(args.password, KNOCK_PORT_COUNT)
         sys.stdout.write(
             f"[*] Password        : {'*' * len(args.password)}\n"
-            f"[*] Sequence (hash) : {' -> '.join(str(p) for p in sequence_ports)}\n"
         )
     else:
         print_error("Harus menyertakan --password atau --sequence")

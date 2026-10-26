@@ -7,6 +7,8 @@ installs the firewall rules that detect the knock directly on the router:
     knock 2  ->  needs stage1, joins ``portguard-stage2``  (short timeout)
     knock 3  ->  needs stage2, joins ``portguard-authorized`` (access timeout)
 
+Ahead of these, a scan guard blocks sources that touch many ports quickly.
+
 For every protected port an ``accept`` rule (source in the authorized list)
 followed by a ``drop`` rule is installed.  Every rule carries the comment
 prefix ``PortGuard-`` so PortGuard only ever touches its own rules.
@@ -16,10 +18,13 @@ import logging
 
 from config.settings import (
     AUTHORIZED_LIST,
+    BLOCK_TIMEOUT_SECONDS,
+    BLOCKED_LIST,
     FORBIDDEN_PROTECTED_PORTS,
     LOCKOUT_RISK_PORTS,
     ROUTER_RULE_PREFIX,
     ROUTER_SERVICE_PORTS,
+    SCAN_DETECT,
     STAGE_LISTS,
     STAGE_TIMEOUT_SECONDS,
 )
@@ -28,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 FILTER_PATH = "/ip/firewall/filter"
 ADDRESS_LIST_PATH = "/ip/firewall/address-list"
-_OWN_LISTS = (*STAGE_LISTS, AUTHORIZED_LIST)
+_OWN_LISTS = (*STAGE_LISTS, AUTHORIZED_LIST, BLOCKED_LIST)
 
 
 def _hhmmss(seconds: int) -> str:
@@ -44,8 +49,14 @@ def build_rules(
     knock_ports: list[int],
     protected_ports: list[int],
     timeout_seconds: int,
+    trusted_ip: str | None = None,
 ) -> list[dict]:
     """Return the firewall rules (in order) that implement the knock.
+
+    Two guard rules come first: one drops sources on the block list, the other
+    puts a source on that list when it touches many different ports quickly
+    (a sweep over the knock stages). *trusted_ip* (the PortGuard server, whose
+    scanner would otherwise look like a sweep) is exempt from detection.
 
     Raises:
         ValueError: If the plan is invalid or would protect a forbidden port.
@@ -68,7 +79,19 @@ def build_rules(
     stage_timeout = _hhmmss(STAGE_TIMEOUT_SECONDS)
     base = {"chain": "input", "protocol": "tcp"}
 
+    guard = [
+        {**base, "src-address-list": BLOCKED_LIST, "action": "drop",
+         "comment": f"{ROUTER_RULE_PREFIX}block"},
+        {**base, "psd": SCAN_DETECT, "action": "add-src-to-address-list",
+         "address-list": BLOCKED_LIST,
+         "address-list-timeout": _hhmmss(BLOCK_TIMEOUT_SECONDS),
+         "comment": f"{ROUTER_RULE_PREFIX}scan-detect"},
+    ]
+    if trusted_ip:
+        guard[1]["src-address"] = f"!{trusted_ip}"
+
     rules = [
+        *guard,
         {**base, "dst-port": str(knock_ports[0]),
          "action": "add-src-to-address-list",
          "address-list": stage1, "address-list-timeout": stage_timeout,
@@ -148,13 +171,14 @@ class RouterKnockConfigurator:
         knock_ports: list[int],
         protected_ports: list[int],
         timeout_seconds: int,
+        trusted_ip: str | None = None,
     ) -> list[dict]:
         """Replace any previous PortGuard rules with the given plan.
 
         The new rules are placed above every rule that already exists so
         later rules (for example a default drop) cannot override them.
         """
-        rules = build_rules(knock_ports, protected_ports, timeout_seconds)
+        rules = build_rules(knock_ports, protected_ports, timeout_seconds, trusted_ip)
         self.remove()
 
         resource = self._api.get_resource(FILTER_PATH)
@@ -184,6 +208,15 @@ class RouterKnockConfigurator:
     def status(self) -> list[dict]:
         """Return the PortGuard rules currently installed."""
         return self._own_rules()
+
+    def authorized_clients(self) -> list[dict]:
+        """Return the client IPs currently allowed through (with time left)."""
+        lists = self._api.get_resource(ADDRESS_LIST_PATH)
+        return [
+            {"address": e.get("address", ""), "timeout": e.get("timeout", "")}
+            for e in lists.get()
+            if e.get("list") == AUTHORIZED_LIST
+        ]
 
     def revoke(self, client_ip: str) -> int:
         """Remove *client_ip* from the authorized list (close its access)."""

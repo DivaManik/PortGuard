@@ -90,7 +90,7 @@ class KnockClient:
                         sequence=self.sequence,
                         status=KnockStatus.FAILED,
                         duration=timer.elapsed,
-                        message=f"Failed at step {step} (port {port}): {exc}",
+                        message=f"Failed at step {step}/{total}: {exc}",
                     )
 
                 if on_progress:

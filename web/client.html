@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortGuard Knock</title>
+<style>
+  :root { --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#64748b; --accent:#2563eb; --border:#e2e8f0;
+          --green:#16a34a; --red:#dc2626; --yellow:#ca8a04; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --border:#334155; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,sans-serif; padding:16px; }
+  main { max-width:560px; margin:0 auto; }
+  h1 { font-size:1.2rem; margin:.5rem 0 .25rem; }
+  p.sub { color:var(--muted); margin:0 0 1rem; font-size:.85rem; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  label { display:block; font-weight:600; font-size:.85rem; margin:.75rem 0 .25rem; }
+  input { width:100%; padding:.55rem .7rem; border:1px solid var(--border); border-radius:8px;
+          background:var(--bg); color:var(--text); font:inherit; }
+  .seq { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; }
+  .seq input { text-align:center; font-size:1.1rem; letter-spacing:.05em; }
+  input.bad { border-color:var(--red); }
+  .hint { color:var(--muted); font-size:.78rem; margin:.3rem 0 0; }
+  .hint.err { color:var(--red); }
+  button { margin-top:1rem; padding:.6rem 1rem; border:0; border-radius:8px; background:var(--accent);
+           color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  pre { margin:1rem 0 0; padding:12px; background:#0b1220; color:#cbd5e1; border-radius:8px;
+        min-height:120px; white-space:pre-wrap; font:13px/1.5 ui-monospace,Consolas,monospace; }
+  .ok { color:#4ade80; } .err { color:#f87171; } .warn { color:#facc15; } .dim { color:#64748b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PortGuard — Knock Client</h1>
+  <p class="sub">Knock dikirim dari perangkat ini, jadi akses dibuka untuk perangkat ini. Masukkan IP router dan urutan knock (3 port) dari administrator.</p>
+  <div class="card">
+    <label for="host">IP Router</label>
+    <input id="host" placeholder="mis. 192.168.1.1" inputmode="decimal" autocomplete="off">
+    <label for="p1">Urutan knock</label>
+    <div class="seq">
+      <input id="p1" placeholder="Port 1" inputmode="numeric" maxlength="5" autocomplete="off">
+      <input id="p2" placeholder="Port 2" inputmode="numeric" maxlength="5" autocomplete="off">
+      <input id="p3" placeholder="Port 3" inputmode="numeric" maxlength="5" autocomplete="off">
+    </div>
+    <p class="hint" id="seqhint">Tempel seluruh urutan (mis. 50465 63523 41507) di kolom pertama, tiga kolom terisi otomatis.</p>
+    <label for="gap">Jeda antar knock (detik)</label>
+    <input id="gap" type="number" value="0.5" min="0" step="0.1">
+    <button id="go">Kirim Knock</button>
+    <pre id="log"></pre>
+  </div>
+</main>
+
+<script>
+// Port yang ditolak browser (fetch tidak mengirim paket). Urutan dari server sudah
+// menghindarinya, jadi port seperti ini berarti salah ketik.
+const BROWSER_BLOCKED = new Set([
+  1719,1720,1723,2049,3659,4045,4190,5060,5061,6000,6566,
+  6665,6666,6667,6668,6669,6679,6697,10080]);
+
+const $ = id => document.getElementById(id);
+const portIds = ['p1', 'p2', 'p3'];
+
+// Menempel "50465 63523 41507" (spasi, koma, panah, atau baris baru) di mana saja
+// mengisi ketiga kolom sekaligus.
+function fillFrom(text) {
+  const parts = text.split(/[^0-9]+/).filter(Boolean);
+  if (parts.length < 2) return false;
+  portIds.forEach((id, i) => { $(id).value = parts[i] || ''; });
+  return true;
+}
+portIds.forEach((id, i) => {
+  const el = $(id);
+  el.addEventListener('paste', e => {
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (fillFrom(text)) { e.preventDefault(); checkSeq(); }
+  });
+  el.addEventListener('input', () => {
+    if (!fillFrom(el.value)) el.value = el.value.replace(/[^0-9]/g, '');
+    if (el.value.length === 5 && i < 2) $(portIds[i + 1]).focus();
+    checkSeq();
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('go').click();
+    if (e.key === 'Backspace' && !el.value && i > 0) $(portIds[i - 1]).focus();
+  });
+});
+
+// Mengembalikan daftar port yang valid, atau null (dan menandai kolom yang salah).
+function readPorts() {
+  let ok = true, msg = '';
+  const ports = portIds.map(id => {
+    const el = $(id), v = parseInt(el.value, 10);
+    let bad = false;
+    if (!el.value) bad = true;
+    else if (!(v >= 1 && v <= 65535)) { bad = true; msg = 'Port harus 1–65535.'; }
+    else if (BROWSER_BLOCKED.has(v)) { bad = true; msg = `Port ${v} tidak bisa dikirim dari browser. Periksa lagi urutannya.`; }
+    el.classList.toggle('bad', bad);
+    if (bad) ok = false;
+    return v;
+  });
+  const h = $('seqhint');
+  h.className = 'hint' + (msg ? ' err' : '');
+  if (msg) h.textContent = msg;
+  return ok ? ports : null;
+}
+function checkSeq() {
+  const filled = portIds.every(id => $(id).value);
+  if (filled) readPorts();
+  else {
+    portIds.forEach(id => $(id).classList.remove('bad'));
+    $('seqhint').className = 'hint';
+    $('seqhint').textContent = 'Tempel seluruh urutan (mis. 50465 63523 41507) di kolom pertama, tiga kolom terisi otomatis.';
+  }
+}
+
+try { $('host').value = localStorage.getItem('portguard.host') || ''; } catch (e) { /* abaikan */ }
+
+// Satu koneksi TCP (SYN) ke host:port dari browser ini. Hasil fetch tidak penting;
+// router sudah mencatat ketukan begitu SYN tiba.
+async function sendKnock(host, port, timeoutMs) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try { await fetch(`http://${host}:${port}/`, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }); }
+  catch (e) { /* ditolak / timeout / bukan HTTP: tidak masalah */ }
+  clearTimeout(timer);
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+const logEl = document.getElementById('log');
+function log(msg, cls = '') {
+  const s = document.createElement('span');
+  if (cls) s.className = cls;
+  s.textContent = msg + '\n';
+  logEl.appendChild(s);
+}
+
+document.getElementById('go').onclick = async function () {
+  const btn  = this;
+  const host = $('host').value.trim();
+  const gap  = Math.round((parseFloat($('gap').value) || 0.5) * 1000);
+  logEl.textContent = '';
+  const ports = readPorts();
+  if (!/^[A-Za-z0-9.\-]+$/.test(host)) { log('[ERROR] Isi IP router dengan benar.', 'err'); return; }
+  if (!ports) { log('[ERROR] Isi ketiga port urutan knock dengan benar.', 'err'); return; }
+  try { localStorage.setItem('portguard.host', host); } catch (e) { /* abaikan */ }
+
+  btn.disabled = true;
+  try {
+    log(`[*] Target : ${host}`);
+    log(`[*] Knocks : ${ports.length} (dikirim dari browser ini)`);
+    for (let i = 0; i < ports.length; i++) {
+      log(`[*] Knock ${i + 1}/${ports.length} ...`);
+      await sendKnock(host, ports[i], 400);
+      log(`[OK] Knock ${i + 1}/${ports.length} terkirim`, 'ok');
+      if (i < ports.length - 1) await wait(gap);
+    }
+    log('-'.repeat(44), 'dim');
+    log('[OK] Seluruh knock sudah terkirim.', 'ok');
+    log('[i] Cek langsung dengan mengakses layanan yang dilindungi (mis. Winbox/SSH) dari perangkat ini.', 'warn');
+    log('    Jika tidak bisa diakses, kemungkinan urutan knock salah. Periksa urutan lalu coba kirim ulang.', 'warn');
+  } catch (e) {
+    log('[ERROR] ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>

@@ -10,6 +10,14 @@ APP_DESCRIPTION = (
 # Scanner defaults
 DEFAULT_TIMEOUT: float = 1.0
 DEFAULT_THREADS: int = 50
+# Extra passes that re-probe ports reported FILTERED (a lost probe under heavy
+# concurrency looks the same as a firewall drop), and the thread cap for them.
+DEFAULT_RETRIES: int = 1
+# Windows reports a refused connect only after ~2s because it re-sends the SYN.
+# Limiting the SYN retransmissions on each probe socket cuts that to ~0.5s.
+DEFAULT_FAST_REFUSAL: bool = True
+FAST_REFUSAL_SYN_RETRIES: int = 1
+RETRY_MAX_THREADS: int = 50
 MAX_THREADS: int = 500
 DEFAULT_PORT_RANGE: str = "1-1024"
 
@@ -30,6 +38,10 @@ WELL_KNOWN_PORTS: dict[int, str] = {
     995: "POP3S",
     1433: "MSSQL",
     1521: "Oracle DB",
+    2000: "MikroTik Bandwidth Test",
+    8291: "MikroTik Winbox",
+    8728: "MikroTik API",
+    8729: "MikroTik API-SSL",
     3306: "MySQL",
     3389: "RDP",
     5432: "PostgreSQL",
@@ -44,26 +56,37 @@ WELL_KNOWN_PORTS: dict[int, str] = {
 DEFAULT_KNOCK_SEQUENCE: list[int] = [7000, 8000, 9000]
 DEFAULT_KNOCK_DELAY: float = 0.5
 DEFAULT_KNOCK_TIMEOUT: float = 60.0
-DEFAULT_OPEN_PORT: int = 22
-DEFAULT_KNOCK_HOST: str = "0.0.0.0"
-KNOCK_STATE_EXPIRY: float = 10.0
 
 # Password-based knocking
-DEFAULT_KNOCK_PASSWORD: str = "portguard"
 KNOCK_PORT_COUNT: int = 3
 
 # MikroTik defaults
 DEFAULT_MIKROTIK_USER: str = "admin"
-DEFAULT_MIKROTIK_SSH_PORT: int = 22
 
 # Router-side knocking (rules installed on MikroTik through the RouterOS API)
 ROUTER_RULE_PREFIX: str = "PortGuard-"
 AUTHORIZED_LIST: str = "portguard-authorized"
 STAGE_LISTS: tuple[str, str] = ("portguard-stage1", "portguard-stage2")
 STAGE_TIMEOUT_SECONDS: int = 10
+# Scan guard: a source that touches many different ports in a short time (a sweep over
+# the knock stages) is put on a block list. The psd value is
+# "weight threshold, delay, low-port weight, high-port weight"; a legitimate knock
+# touches only 3 ports (weight 3), far below the threshold of 21.
+BLOCKED_LIST: str = "portguard-blocked"
+SCAN_DETECT: str = "21,3s,3,1"
+BLOCK_TIMEOUT_SECONDS: int = 3600
+
+# Password policy for the knock password (a weak password is guessable by dictionary)
+MIN_PASSWORD_LENGTH: int = 10
 # Ports that must never be protected: PortGuard itself needs them.
 FORBIDDEN_PROTECTED_PORTS: tuple[int, ...] = (8728, 8729)
 # Management ports: protecting them locks out anyone who has not knocked.
 LOCKOUT_RISK_PORTS: tuple[int, ...] = (80, 8291)
 # Ports the router already listens on; a knock port here would not be silent.
 ROUTER_SERVICE_PORTS: tuple[int, ...] = (2000, 8291, 8728, 8729)
+# Ports browsers refuse to connect to (fetch sends no packet). Only those >= 1024
+# matter for knocking, because knock ports are never below 1024.
+BROWSER_BLOCKED_PORTS: frozenset[int] = frozenset({
+    1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566,
+    6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+})

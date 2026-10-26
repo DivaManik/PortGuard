@@ -24,13 +24,23 @@ An optional *progress callback* allows the CLI layer to display real-time
 progress without coupling the scanner to any specific output method.
 """
 
+import functools
 import logging
 import socket
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Callable
 
-from config.settings import DEFAULT_TIMEOUT, DEFAULT_THREADS, WELL_KNOWN_PORTS
+from config.settings import (
+    DEFAULT_FAST_REFUSAL,
+    DEFAULT_RETRIES,
+    DEFAULT_THREADS,
+    DEFAULT_TIMEOUT,
+    FAST_REFUSAL_SYN_RETRIES,
+    RETRY_MAX_THREADS,
+    WELL_KNOWN_PORTS,
+)
+from core.scanner.banner import detect_service
 from core.scanner.models import PortResult, PortStatus, ScanResult, ScanTarget
 from utils.timer import ScanTimer
 
@@ -39,6 +49,57 @@ logger = logging.getLogger(__name__)
 # Minimum wait (seconds) on Windows before a silent port counts as FILTERED.
 # Must exceed the ~2.05s Windows takes to surface a connection refusal.
 WINDOWS_REFUSAL_WAIT: float = 2.5
+
+# WSAIoctl code SIO_TCP_INITIAL_RTO and the "RTT not specified" marker.
+_SIO_TCP_INITIAL_RTO = 0x98000011
+_RTT_UNSPECIFIED = 0xFFFF
+
+
+@functools.lru_cache(maxsize=1)
+def _winsock():
+    """Load ws2_32 once and return ``(WSAIoctl, params struct type)``."""
+    import ctypes
+
+    class RtoParams(ctypes.Structure):
+        _fields_ = [
+            ("Rtt", ctypes.c_ushort),
+            ("MaxSynRetransmissions", ctypes.c_ubyte),
+        ]
+
+    ws2 = ctypes.WinDLL("ws2_32", use_last_error=True)
+    ws2.WSAIoctl.argtypes = [
+        ctypes.c_size_t, ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong,
+        ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong),
+        ctypes.c_void_p, ctypes.c_void_p,
+    ]
+    return ws2.WSAIoctl, RtoParams
+
+
+def _limit_syn_retransmissions(
+    sock: socket.socket, retransmissions: int = FAST_REFUSAL_SYN_RETRIES
+) -> bool:
+    """Limit how often Windows re-sends the SYN on *sock* (before connect).
+
+    Returns True if the option was applied. It is a no-op that returns False
+    on other platforms or if anything goes wrong, so a scan always falls back
+    to the normal (slower) behaviour instead of failing.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        wsa_ioctl, params_type = _winsock()
+        params = params_type(_RTT_UNSPECIFIED, retransmissions)
+        returned = ctypes.c_ulong(0)
+        rc = wsa_ioctl(
+            sock.fileno(), _SIO_TCP_INITIAL_RTO, ctypes.byref(params),
+            ctypes.sizeof(params), None, 0, ctypes.byref(returned), None, None,
+        )
+        return rc == 0
+    except Exception:  # ctypes / Winsock errors, odd socket objects
+        return False
+
 
 # Type alias for the optional progress callback.
 # Signature: callback(completed_count, total_count, latest_result)
@@ -64,14 +125,20 @@ class TCPConnectScanner:
         self,
         timeout: float = DEFAULT_TIMEOUT,
         max_threads: int = DEFAULT_THREADS,
+        retries: int = DEFAULT_RETRIES,
+        fast_refusal: bool = DEFAULT_FAST_REFUSAL,
     ) -> None:
         if timeout <= 0:
             raise ValueError(f"Timeout must be positive, got {timeout}")
         if max_threads < 1:
             raise ValueError(f"max_threads must be >= 1, got {max_threads}")
+        if retries < 0:
+            raise ValueError(f"retries must be >= 0, got {retries}")
 
         self.timeout = timeout
         self.max_threads = max_threads
+        self.retries = retries
+        self.fast_refusal = fast_refusal
         # Windows retransmits SYN twice after an RST, so a closed port is only
         # reported as refused after ~2.05s. A shorter wait would misreport
         # every closed port as FILTERED.
@@ -145,6 +212,9 @@ class TCPConnectScanner:
                     if on_progress is not None:
                         on_progress(completed, total, port_result)
 
+            self._retry_filtered(target.resolved_ip, result)
+            self._detect_services(target.resolved_ip, result)
+
         result.scan_duration = timer.elapsed
         result.port_results.sort(key=lambda r: r.port)
 
@@ -160,6 +230,46 @@ class TCPConnectScanner:
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
+
+    def _detect_services(self, ip: str, result: ScanResult) -> None:
+        """Identify the service on each OPEN port from its banner (like nmap -sV).
+
+        Falls back to the well-known port table when no banner is recognised.
+        """
+        open_results = [r for r in result.port_results if r.status == PortStatus.OPEN]
+        if not open_results:
+            return
+        with ThreadPoolExecutor(max_workers=min(20, len(open_results))) as executor:
+            found = list(executor.map(
+                lambda r: detect_service(ip, r.port, r.service), open_results
+            ))
+        for r, (name, _detail, _source) in zip(open_results, found):
+            r.service = name
+
+    def _retry_filtered(self, ip: str, result: ScanResult) -> None:
+        """Re-probe FILTERED ports up to ``self.retries`` times.
+
+        With many concurrent connects some SYNs are lost, so a closed port
+        can come back as FILTERED. Retrying at a lower concurrency corrects
+        those; ports that stay silent really are dropped by a firewall.
+        """
+        for _ in range(self.retries):
+            pending = [
+                r.port for r in result.port_results
+                if r.status == PortStatus.FILTERED
+            ]
+            if not pending:
+                return
+            workers = min(self.max_threads, RETRY_MAX_THREADS, len(pending))
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                redone = {
+                    r.port: r for r in executor.map(
+                        lambda p: self._scan_port(ip, p), pending
+                    )
+                }
+            result.port_results = [
+                redone.get(r.port, r) for r in result.port_results
+            ]
 
     def _scan_port(self, ip: str, port: int) -> PortResult:
         """Probe a single port via TCP connect().
@@ -199,6 +309,8 @@ class TCPConnectScanner:
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 sock.setblocking(False)
+                if self.fast_refusal:
+                    _limit_syn_retransmissions(sock)
                 err = sock.connect_ex((ip, port))
 
                 if err == 0:

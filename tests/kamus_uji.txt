@@ -1,0 +1,56 @@
+# Daftar kata uji untuk subbab 3.9.6 (Pengujian Serangan Kamus).
+# Satu kata per baris. Baris berawalan # diabaikan.
+# "Kucing2026" sengaja disisipkan untuk Percobaan 1 (password ada di kamus).
+# Untuk Percobaan 2, ganti password di router dengan yang TIDAK ada di daftar ini
+# (misalnya "Sapi2026Biru") dan jalankan ulang daftar yang sama.
+password123
+Password123
+Admin12345
+admin12345
+Welcome123
+Jaringan123
+Komputer123
+Mahasiswa123
+Indonesia123
+Yogyakarta123
+Universitas1
+Bismillah123
+Sayang12345
+Kucing2026
+Anjing2026
+Burung2026
+Ikan2026Biru
+Matahari123
+Bulan2026ABC
+Bintang12345
+Langit2026XY
+Laptop123456
+Monitor12345
+Keyboard1234
+Internet2026
+Wifi12345678
+Router123456
+Firewall1234
+Security1234
+Password2026
+Qwerty123456
+Zxcvbn123456
+Asdfgh123456
+Letmein12345
+Trustno112345
+Dragon1234567
+Master1234567
+Welcome2026AB
+Selamat2026AB
+Terimakasih12
+Sukses2026ABC
+Semangat2026A
+Belajar2026AB
+Skripsi2026AB
+Penelitian123
+Keamanan2026A
+Jaringan2026A
+Server2026ABC
+Client2026ABC
+Admin2026ABCD
+Portguard2026

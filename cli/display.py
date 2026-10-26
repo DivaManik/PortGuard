@@ -144,36 +144,6 @@ def print_router_rules(rules: list[dict]) -> None:
 
 
 # ------------------------------------------------------------------ #
-#  Knock Server display
-# ------------------------------------------------------------------ #
-
-def print_knock_server_config(
-    host: str,
-    sequence: list[int],
-    open_port: int,
-    timeout: float,
-) -> None:
-    """Print the knock server configuration at startup."""
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    seq_str = " -> ".join(str(p) for p in sequence)
-    sys.stdout.write(
-        f"\n[*] Server started at : {now}\n"
-        f"[*] Listening on      : {host}\n"
-        f"[*] Knock sequence    : {seq_str}\n"
-        f"[*] Protected port    : {open_port}\n"
-        f"[*] Auto-close after  : {timeout}s\n"
-        f"\n[*] Waiting for knock sequences...\n\n"
-    )
-
-
-def print_knock_event(event: str, client_ip: str, message: str) -> None:
-    """Print a real-time knock server event with timestamp."""
-    now = datetime.now().strftime("%H:%M:%S")
-    sys.stdout.write(f"  [{now}] {client_ip or 'server'} — {message}\n")
-    sys.stdout.flush()
-
-
-# ------------------------------------------------------------------ #
 #  Knock Client display
 # ------------------------------------------------------------------ #
 
@@ -182,11 +152,10 @@ def print_knock_config(
     sequence: list[int],
     delay: float,
 ) -> None:
-    """Print the knock client configuration before sending."""
-    seq_str = " -> ".join(str(p) for p in sequence)
+    """Print the knock configuration (the port sequence is a secret, so it is not shown)."""
     sys.stdout.write(
         f"\n[*] Target            : {target}\n"
-        f"[*] Knock sequence    : {seq_str}\n"
+        f"[*] Knocks            : {len(sequence)}\n"
         f"[*] Delay between     : {delay}s\n\n"
     )
 
@@ -194,7 +163,7 @@ def print_knock_config(
 def print_knock_progress(step: int, total: int, port: int) -> None:
     """Print progress of knock sequence sending."""
     sys.stdout.write(
-        f"  [*] Knock {step}/{total}: port {port} ... sent\n"
+        f"  [*] Knock {step}/{total} ... sent\n"
     )
     sys.stdout.flush()
 

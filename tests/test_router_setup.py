@@ -67,7 +67,28 @@ FOREIGN_RULE = {"id": "*A", "chain": "input", "action": "accept",
 class TestBuildRules(unittest.TestCase):
 
     def setUp(self) -> None:
-        self.rules = build_rules(KNOCK, [22], timeout_seconds=60)
+        everything = build_rules(KNOCK, [22], timeout_seconds=60)
+        self.guard, self.rules = everything[:2], everything[2:]
+
+    def test_guard_blocks_listed_sources_and_detects_sweeps(self) -> None:
+        block, detect = self.guard
+        self.assertEqual(block["action"], "drop")
+        self.assertEqual(block["src-address-list"], "portguard-blocked")
+        self.assertEqual(detect["action"], "add-src-to-address-list")
+        self.assertEqual(detect["psd"], "21,3s,3,1")
+        self.assertEqual(detect["address-list"], "portguard-blocked")
+        self.assertEqual(detect["address-list-timeout"], "01:00:00")
+        self.assertNotIn("src-address", detect)
+
+    def test_trusted_ip_is_exempt_from_detection(self) -> None:
+        detect = build_rules(KNOCK, [22], 60, trusted_ip="192.168.50.10")[1]
+        self.assertEqual(detect["src-address"], "!192.168.50.10")
+
+    def test_guard_comes_before_knock_rules(self) -> None:
+        everything = build_rules(KNOCK, [22], timeout_seconds=60)
+        self.assertEqual(everything[0]["comment"], "PortGuard-block")
+        self.assertEqual(everything[1]["comment"], "PortGuard-scan-detect")
+        self.assertEqual(everything[2]["comment"], "PortGuard-knock1")
 
     def test_order_is_three_stages_then_accept_then_drop(self) -> None:
         actions = [r["action"] for r in self.rules]
@@ -110,7 +131,7 @@ class TestBuildRules(unittest.TestCase):
         self.assertNotIn("src-address-list", drop)
 
     def test_one_accept_drop_pair_per_protected_port(self) -> None:
-        rules = build_rules(KNOCK, [21, 22, 23], timeout_seconds=60)
+        rules = build_rules(KNOCK, [21, 22, 23], timeout_seconds=60)[2:]
         pairs = [(r["action"], r["dst-port"]) for r in rules[3:]]
         self.assertEqual(
             pairs,
@@ -120,7 +141,7 @@ class TestBuildRules(unittest.TestCase):
         )
 
     def test_timeout_is_formatted_as_hhmmss(self) -> None:
-        rules = build_rules(KNOCK, [22], timeout_seconds=3725)
+        rules = build_rules(KNOCK, [22], timeout_seconds=3725)[2:]
         self.assertEqual(rules[2]["address-list-timeout"], "01:02:05")
 
 
@@ -161,7 +182,7 @@ class TestInstall(unittest.TestCase):
         self.cfg.install(KNOCK, [22], timeout_seconds=60)
         comments = [r["comment"] for r in self.filter.rows]
         self.assertEqual(comments[-1], "defconf: accept established")
-        self.assertEqual(len(comments), 6)
+        self.assertEqual(len(comments), 8)
         self.assertTrue(all(c.startswith("PortGuard-") for c in comments[:-1]))
 
     def test_install_keeps_rule_order(self) -> None:
@@ -169,7 +190,7 @@ class TestInstall(unittest.TestCase):
         actions = [r["action"] for r in self.filter.rows]
         self.assertEqual(
             actions,
-            ["add-src-to-address-list"] * 3 + ["accept", "drop", "accept"],
+            ["drop"] + ["add-src-to-address-list"] * 4 + ["accept", "drop", "accept"],
         )
 
     def test_install_does_not_touch_foreign_rules(self) -> None:
@@ -180,7 +201,7 @@ class TestInstall(unittest.TestCase):
     def test_install_twice_does_not_duplicate(self) -> None:
         self.cfg.install(KNOCK, [22], timeout_seconds=60)
         self.cfg.install(KNOCK, [22], timeout_seconds=60)
-        self.assertEqual(len(self.filter.rows), 6)
+        self.assertEqual(len(self.filter.rows), 8)
 
     def test_reinstall_with_new_ports_replaces_old_rules(self) -> None:
         self.cfg.install(KNOCK, [22], timeout_seconds=60)
@@ -192,7 +213,7 @@ class TestInstall(unittest.TestCase):
     def test_install_on_empty_router(self) -> None:
         api = FakeApi()
         RouterKnockConfigurator(api).install(KNOCK, [22], timeout_seconds=60)
-        self.assertEqual(len(api.resources[FILTER].rows), 5)
+        self.assertEqual(len(api.resources[FILTER].rows), 7)
 
     def test_invalid_plan_changes_nothing(self) -> None:
         with self.assertRaises(ValueError):
@@ -220,12 +241,12 @@ class TestRemoveStatusRevoke(unittest.TestCase):
 
     def test_status_lists_only_portguard_rules(self) -> None:
         status = self.cfg.status()
-        self.assertEqual(len(status), 5)
+        self.assertEqual(len(status), 7)
         self.assertTrue(all(r["comment"].startswith("PortGuard-") for r in status))
 
     def test_remove_deletes_only_portguard_rules(self) -> None:
         removed = self.cfg.remove()
-        self.assertEqual(removed, 5)
+        self.assertEqual(removed, 7)
         rows = self.api.resources[FILTER].rows
         self.assertEqual([r["comment"] for r in rows],
                          ["defconf: accept established"])
@@ -241,6 +262,11 @@ class TestRemoveStatusRevoke(unittest.TestCase):
         authorized = [r["address"] for r in self.addresses.rows
                       if r["list"] == "portguard-authorized"]
         self.assertEqual(authorized, ["192.168.50.101"])
+
+    def test_authorized_clients_lists_only_authorized_entries(self) -> None:
+        clients = self.cfg.authorized_clients()
+        self.assertEqual([c["address"] for c in clients],
+                         ["192.168.50.100", "192.168.50.101"])
 
     def test_revoke_unknown_ip_returns_zero(self) -> None:
         self.assertEqual(self.cfg.revoke("1.2.3.4"), 0)

@@ -4,9 +4,12 @@ Converts a plaintext password into a list of port numbers by:
 1. Hashing the password with SHA-256  →  64-char hex digest
 2. Splitting the digest into 4-char chunks  →  each = one port number
 3. Remapping ports below 1024 into the unprivileged range (1024–65535)
+4. Shifting ports that web browsers refuse to connect to (+1 until allowed)
 """
 
 import hashlib
+
+from config.settings import BROWSER_BLOCKED_PORTS
 
 
 def password_to_ports(password: str, count: int = 3) -> list[int]:
@@ -32,5 +35,9 @@ def password_to_ports(password: str, count: int = 3) -> list[int]:
         # Remap reserved/privileged ports into unprivileged range
         if port < 1024:
             port += 1024
+        # Browsers send no packet to these ports, so a web client could never
+        # knock on them. Moving on to the next port keeps the result deterministic.
+        while port in BROWSER_BLOCKED_PORTS:
+            port += 1
         ports.append(port)
     return ports

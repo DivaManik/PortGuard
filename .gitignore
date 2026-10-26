@@ -1,2 +1,13 @@
 # ignore folder sshkey
 sshkey/
+
+# rahasia: password admin dashboard & bekas secret HMAC
+.env*
+config/knock_secret.txt
+
+# build artifacts
+__pycache__/
+*.pyc
+
+# data hasil pengujian (lokal, bukan source)
+hasil_*.csv

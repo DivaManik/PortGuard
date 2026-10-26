@@ -26,9 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core.scanner.models import ScanTarget  # noqa: E402
 from core.scanner.tcp_connect import TCPConnectScanner  # noqa: E402
 
-# Ground truth dari IP Service List MikroTik -- cek ulang sebelum uji!
-GROUND_TRUTH_OPEN = {21, 23, 80, 8291, 8728}
-GROUND_TRUTH_FILTERED = {22}
+# Ground truth default = Router 2 (192.168.50.2) saat aturan PortGuard melindungi
+# port 22 dan 8291. Ganti lewat --open / --filtered bila kondisi router berubah.
+# Hanya port yang ada di rentang scan yang dihitung (lihat main()).
+GROUND_TRUTH_OPEN = {21, 23, 80, 2000, 8728, 8729}
+GROUND_TRUTH_FILTERED = {22, 8291}
 
 CSV_FIELDS = [
     "tool", "run", "duration_s", "open", "closed", "filtered",
@@ -47,7 +49,7 @@ def score(open_ports: set[int], filtered_ports: set[int]) -> dict:
         "tp_open": len(open_ports & GROUND_TRUTH_OPEN),
         "fp_open": len(open_ports - GROUND_TRUTH_OPEN),
         "fn_open": len(GROUND_TRUTH_OPEN - open_ports),
-        "filtered_correct": int(GROUND_TRUTH_FILTERED <= filtered_ports),
+        "filtered_correct": int(GROUND_TRUTH_FILTERED == filtered_ports),
     }
 
 
@@ -69,8 +71,11 @@ def row(tool, run, duration, open_p, closed_n, filtered_p) -> dict:
     }
 
 
-def run_portguard(host, ports, timeout, threads, run):
-    scanner = TCPConnectScanner(timeout=timeout, max_threads=threads)
+def run_portguard(host, ports, timeout, threads, run, retries=1, fast_refusal=True):
+    scanner = TCPConnectScanner(
+        timeout=timeout, max_threads=threads, retries=retries,
+        fast_refusal=fast_refusal,
+    )
     target = ScanTarget(host=host, ports=ports, resolved_ip=host)
     res = scanner.scan(target)
     return row(
@@ -130,16 +135,32 @@ def main() -> None:
     p.add_argument("--runs", type=int, default=5)
     p.add_argument("--timeout", type=float, default=1.0)
     p.add_argument("--threads", type=int, default=50)
+    p.add_argument("--retries", type=int, default=1)
+    p.add_argument("--no-fast-refusal", action="store_true",
+                   help="matikan pengaturan SYN retransmission Windows (pembanding)")
     p.add_argument("--nmap", default=shutil.which("nmap") or r"D:\nmap\nmap.exe")
     p.add_argument("--csv", default="hasil_benchmark.csv")
     p.add_argument("--no-nmap", action="store_true")
+    p.add_argument("--open", default=None,
+                   help="Ground truth port OPEN, mis. 21,23,80 (default: Router 2)")
+    p.add_argument("--filtered", default=None,
+                   help="Ground truth port FILTERED, mis. 22 (default: Router 2)")
     a = p.parse_args()
 
     ports = parse_range(a.ports)
+    global GROUND_TRUTH_OPEN, GROUND_TRUTH_FILTERED
+    if a.open is not None:
+        GROUND_TRUTH_OPEN = {int(x) for x in a.open.split(",") if x}
+    if a.filtered is not None:
+        GROUND_TRUTH_FILTERED = {int(x) for x in a.filtered.split(",") if x}
+    in_range = set(ports)
+    GROUND_TRUTH_OPEN &= in_range
+    GROUND_TRUTH_FILTERED &= in_range
     rows: list[dict] = []
     for i in range(1, a.runs + 1):
         print(f"[run {i}/{a.runs}] PortGuard ...", flush=True)
-        rows.append(run_portguard(a.target, ports, a.timeout, a.threads, i))
+        rows.append(run_portguard(a.target, ports, a.timeout, a.threads, i, a.retries,
+                                  not a.no_fast_refusal))
         if not a.no_nmap:
             print(f"[run {i}/{a.runs}] Nmap -sT ...", flush=True)
             rows.append(run_nmap(a.nmap, a.target, a.ports, a.timeout, i))
