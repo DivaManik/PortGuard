@@ -118,7 +118,7 @@ class KnockClient:
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 sock.settimeout(self.connect_timeout)
-                sock.connect_ex((host, port))
-        except (socket.timeout, ConnectionRefusedError):
+                sock.connect((host, port))
+        except (socket.timeout, TimeoutError, ConnectionRefusedError):
             # Expected — the knock was still seen by the server.
             pass
