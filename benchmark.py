@@ -26,11 +26,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core.scanner.models import ScanTarget  # noqa: E402
 from core.scanner.tcp_connect import TCPConnectScanner  # noqa: E402
 
-# Ground truth default = Router 2 (192.168.50.2) saat aturan PortGuard melindungi
-# port 22 dan 8291. Ganti lewat --open / --filtered bila kondisi router berubah.
-# Hanya port yang ada di rentang scan yang dihitung (lihat main()).
-GROUND_TRUTH_OPEN = {21, 23, 80, 2000, 8728, 8729}
-GROUND_TRUTH_FILTERED = {22, 8291}
+# Ground truth default = Router 1 hAP lite lab (192.168.50.1) saat aturan
+# PortGuard melindungi port 21, 23, 80. Ganti lewat --open / --filtered bila
+# kondisi router berubah. Hanya port yang ada di rentang scan yang dihitung
+# (lihat main()).
+GROUND_TRUTH_OPEN = {22, 8291, 8728}
+GROUND_TRUTH_FILTERED = {21, 23, 80}
 
 CSV_FIELDS = [
     "tool", "run", "duration_s", "open", "closed", "filtered",
@@ -137,7 +138,9 @@ def main() -> None:
     p.add_argument("--threads", type=int, default=50)
     p.add_argument("--retries", type=int, default=1)
     p.add_argument("--no-fast-refusal", action="store_true",
-                   help="matikan pengaturan SYN retransmission Windows (pembanding)")
+                   help=("matikan pengaturan SYN retransmission Windows (aktif "
+                         "secara default di sini untuk kecepatan maksimum, beda "
+                         "dari default aplikasi utama yang nonaktif demi akurasi)"))
     p.add_argument("--nmap", default=shutil.which("nmap") or r"D:\nmap\nmap.exe")
     p.add_argument("--csv", default="hasil_benchmark.csv")
     p.add_argument("--no-nmap", action="store_true")
