@@ -140,11 +140,14 @@ def _build_scan_parser(
     )
 
     scan.add_argument(
-        "--no-fast-refusal",
+        "--fast-refusal",
         action="store_true",
         help=(
-            "Windows only: do not limit SYN retransmissions. Closed ports are "
-            "then reported after ~2s instead of ~0.5s (for comparison)."
+            "Windows only: limit SYN retransmissions so closed ports are "
+            "reported after ~0.5s instead of ~2s. Trades accuracy for speed: "
+            "with only 1 retry, Windows can locally report a refusal even "
+            "when no RST was ever received, misclassifying a FILTERED port "
+            "as CLOSED. Off by default."
         ),
     )
 

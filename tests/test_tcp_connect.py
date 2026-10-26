@@ -129,11 +129,14 @@ class TestScanIntegration(unittest.TestCase):
 class TestFastRefusal(unittest.TestCase):
     """Windows reports a refused connect after ~2s; limiting SYN retries cuts it."""
 
-    def test_enabled_by_default(self) -> None:
-        self.assertTrue(TCPConnectScanner().fast_refusal)
+    def test_disabled_by_default(self) -> None:
+        # Off by default: with only 1 SYN retry, Windows can locally report
+        # WSAECONNREFUSED even when no RST was ever received from the
+        # network, misclassifying a FILTERED port as CLOSED.
+        self.assertFalse(TCPConnectScanner().fast_refusal)
 
-    def test_can_be_disabled(self) -> None:
-        self.assertFalse(TCPConnectScanner(fast_refusal=False).fast_refusal)
+    def test_can_be_enabled(self) -> None:
+        self.assertTrue(TCPConnectScanner(fast_refusal=True).fast_refusal)
 
     @patch("core.scanner.tcp_connect._limit_syn_retransmissions")
     @patch("core.scanner.tcp_connect.socket.socket")
@@ -145,7 +148,7 @@ class TestFastRefusal(unittest.TestCase):
         mock_socket_class.return_value.__exit__ = MagicMock(return_value=False)
         mock_sock.connect_ex.return_value = 0
 
-        TCPConnectScanner(timeout=0.1)._scan_port("127.0.0.1", 80)
+        TCPConnectScanner(timeout=0.1, fast_refusal=True)._scan_port("127.0.0.1", 80)
         mock_limit.assert_called_once()
         self.assertIs(mock_limit.call_args.args[0], mock_sock)
 
