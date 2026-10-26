@@ -122,7 +122,10 @@ class KnockClient:
                 sock.settimeout(self.connect_timeout)
                 if self.source_ip:
                     sock.bind((self.source_ip, 0))
+                print(f"    [debug] mengirim knock ke {host}:{port} dari {sock.getsockname()}")
                 sock.connect((host, port))
-        except (socket.timeout, TimeoutError, ConnectionRefusedError):
+                print(f"    [debug] connect() KEMBALI tanpa error (port {port} ternyata terbuka?)")
+        except (socket.timeout, TimeoutError, ConnectionRefusedError) as exc:
+            print(f"    [debug] connect() ke port {port} berhenti dengan {type(exc).__name__}: {exc}")
             # Expected — the knock was still seen by the server.
             pass
