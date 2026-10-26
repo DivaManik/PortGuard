@@ -67,7 +67,7 @@ DEFAULT_MIKROTIK_USER: str = "admin"
 ROUTER_RULE_PREFIX: str = "PortGuard-"
 AUTHORIZED_LIST: str = "portguard-authorized"
 STAGE_LISTS: tuple[str, str] = ("portguard-stage1", "portguard-stage2")
-STAGE_TIMEOUT_SECONDS: int = 30
+STAGE_TIMEOUT_SECONDS: int = 10
 # Scan guard: a source that touches many different ports in a short time (a sweep over
 # the knock stages) is put on a block list. The psd value is
 # "weight threshold, delay, low-port weight, high-port weight"; a legitimate knock
