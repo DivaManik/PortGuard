@@ -152,6 +152,17 @@ def _build_scan_parser(
     )
 
     scan.add_argument(
+        "--source-ip",
+        default=None,
+        metavar="IP",
+        help=(
+            "Local source IP to scan from. Useful on machines with multiple "
+            "network adapters, where the OS might otherwise pick the wrong "
+            "route for each probe."
+        ),
+    )
+
+    scan.add_argument(
         "--show-closed",
         action="store_true",
         help="List CLOSED ports in the results table (hidden by default).",

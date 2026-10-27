@@ -104,6 +104,7 @@ def _run_scan(args: object) -> None:
         max_threads=args.threads,
         retries=args.retries,
         fast_refusal=args.fast_refusal,
+        source_ip=args.source_ip,
     )
 
     try:

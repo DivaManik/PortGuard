@@ -127,6 +127,7 @@ class TCPConnectScanner:
         max_threads: int = DEFAULT_THREADS,
         retries: int = DEFAULT_RETRIES,
         fast_refusal: bool = DEFAULT_FAST_REFUSAL,
+        source_ip: str | None = None,
     ) -> None:
         if timeout <= 0:
             raise ValueError(f"Timeout must be positive, got {timeout}")
@@ -139,6 +140,7 @@ class TCPConnectScanner:
         self.max_threads = max_threads
         self.retries = retries
         self.fast_refusal = fast_refusal
+        self.source_ip = source_ip
         # Windows retransmits SYN twice after an RST, so a closed port is only
         # reported as refused after ~2.05s. A shorter wait would misreport
         # every closed port as FILTERED.
@@ -308,6 +310,8 @@ class TCPConnectScanner:
 
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                if self.source_ip:
+                    sock.bind((self.source_ip, 0))
                 sock.setblocking(False)
                 if self.fast_refusal:
                     _limit_syn_retransmissions(sock)
