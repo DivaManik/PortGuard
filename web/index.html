@@ -782,11 +782,6 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
               <input id="s-showclosed" type="checkbox" style="width:auto;margin:0">
               Tampilkan port CLOSED di tabel
             </label>
-            <div class="form-group">
-              <label>IP Sumber (opsional)</label>
-              <input id="s-sourceip" type="text" placeholder="Kosongkan kecuali ada banyak adapter jaringan">
-              <div class="hint">Isi kalau komputer ini punya lebih dari satu adapter aktif (Ethernet + Wi-Fi) dan scan gagal/semua FILTERED meski target bisa dijangkau</div>
-            </div>
 
             <!-- Progress -->
             <div class="prog-wrap" id="scan-prog">
@@ -1493,7 +1488,6 @@ async function runScan() {
       timeout: parseFloat(document.getElementById('s-timeout').value) || 1.0,
       threads: parseInt(document.getElementById('s-threads').value) || 50,
       show_closed: document.getElementById('s-showclosed').checked,
-      source_ip: document.getElementById('s-sourceip').value.trim(),
     },
     function(d) {
       parseProgress(d.line, host);

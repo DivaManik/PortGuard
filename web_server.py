@@ -239,8 +239,6 @@ def api_scan():
     ]
     if data.get("show_closed"):
         cmd.append("--show-closed")
-    if data.get("source_ip"):
-        cmd += ["--source-ip", data["source_ip"]]
     return _make_sse(cmd)
 
 
