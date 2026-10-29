@@ -147,9 +147,7 @@ def main() -> None:
     p.add_argument("--threads", type=int, default=50)
     p.add_argument("--retries", type=int, default=1)
     p.add_argument("--no-fast-refusal", action="store_true",
-                   help=("matikan pengaturan SYN retransmission Windows (aktif "
-                         "secara default di sini untuk kecepatan maksimum, beda "
-                         "dari default aplikasi utama yang nonaktif demi akurasi)"))
+                   help="matikan pengaturan SYN retransmission Windows (pembanding)")
     p.add_argument("--nmap", default=shutil.which("nmap") or r"D:\nmap\nmap.exe")
     p.add_argument("--csv", default="hasil_benchmark.csv")
     p.add_argument("--no-nmap", action="store_true")

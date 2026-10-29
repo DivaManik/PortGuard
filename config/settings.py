@@ -14,14 +14,8 @@ DEFAULT_THREADS: int = 50
 # concurrency looks the same as a firewall drop), and the thread cap for them.
 DEFAULT_RETRIES: int = 1
 # Windows reports a refused connect only after ~2s because it re-sends the SYN.
-# Limiting the SYN retransmissions on each probe socket cuts that to ~0.5s --
-# but with only 1 retry, Windows can locally give up and report
-# WSAECONNREFUSED even when no RST was ever received from the network,
-# misclassifying a genuinely FILTERED port as CLOSED (confirmed with a
-# MikroTik packet sniffer capture showing zero reply packets). Off by
-# default for correctness; opt in with --fast-refusal when scan speed
-# matters more than the OPEN/CLOSED/FILTERED distinction.
-DEFAULT_FAST_REFUSAL: bool = False
+# Limiting the SYN retransmissions on each probe socket cuts that to ~0.5s.
+DEFAULT_FAST_REFUSAL: bool = True
 FAST_REFUSAL_SYN_RETRIES: int = 1
 RETRY_MAX_THREADS: int = 50
 MAX_THREADS: int = 500

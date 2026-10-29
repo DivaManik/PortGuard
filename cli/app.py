@@ -103,7 +103,7 @@ def _run_scan(args: object) -> None:
         timeout=args.timeout,
         max_threads=args.threads,
         retries=args.retries,
-        fast_refusal=args.fast_refusal,
+        fast_refusal=not args.no_fast_refusal,
         source_ip=args.source_ip,
     )
 

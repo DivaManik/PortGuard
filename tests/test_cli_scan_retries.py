@@ -50,12 +50,12 @@ class TestFastRefusalOption(unittest.TestCase):
             _run_scan(parse("-p", "80", *argv))
         return scanner_cls
 
-    def test_disabled_unless_switched_on(self) -> None:
-        self.assertFalse(self.run_scan().call_args.kwargs["fast_refusal"])
+    def test_enabled_unless_switched_off(self) -> None:
+        self.assertTrue(self.run_scan().call_args.kwargs["fast_refusal"])
 
-    def test_switch_turns_it_on(self) -> None:
-        scanner_cls = self.run_scan("--fast-refusal")
-        self.assertTrue(scanner_cls.call_args.kwargs["fast_refusal"])
+    def test_switch_turns_it_off(self) -> None:
+        scanner_cls = self.run_scan("--no-fast-refusal")
+        self.assertFalse(scanner_cls.call_args.kwargs["fast_refusal"])
 
 
 if __name__ == "__main__":
