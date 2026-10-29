@@ -26,12 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core.scanner.models import ScanTarget  # noqa: E402
 from core.scanner.tcp_connect import TCPConnectScanner  # noqa: E402
 
-# Ground truth default = Router 1 hAP lite lab (192.168.50.1) saat aturan
-# PortGuard melindungi port 21, 23, 80. Ganti lewat --open / --filtered bila
-# kondisi router berubah. Hanya port yang ada di rentang scan yang dihitung
-# (lihat main()).
-GROUND_TRUTH_OPEN = {22, 8291, 8728}
-GROUND_TRUTH_FILTERED = {21, 23, 80}
+# Ground truth diisi lewat --open / --filtered. Bila keduanya tidak diberikan,
+# akurasi tidak dihitung dan hanya waktu yang diukur. Hanya port yang ada di
+# rentang scan yang dihitung (lihat main()).
+GROUND_TRUTH_OPEN: set[int] | None = None
+GROUND_TRUTH_FILTERED: set[int] | None = None
 
 CSV_FIELDS = [
     "tool", "run", "duration_s", "open", "closed", "filtered",
@@ -46,6 +45,8 @@ def parse_range(spec: str) -> list[int]:
 
 
 def score(open_ports: set[int], filtered_ports: set[int]) -> dict:
+    if GROUND_TRUTH_OPEN is None or GROUND_TRUTH_FILTERED is None:
+        return {"tp_open": "", "fp_open": "", "fn_open": "", "filtered_correct": ""}
     return {
         "tp_open": len(open_ports & GROUND_TRUTH_OPEN),
         "fp_open": len(open_ports - GROUND_TRUTH_OPEN),
@@ -130,11 +131,14 @@ def summarize(rows: list[dict]) -> None:
         rs = [r for r in rows if r["tool"] == tool]
         d = [float(r["duration_s"]) for r in rs]
         sd = statistics.stdev(d) if len(d) > 1 else 0.0
-        print(f"{tool:<12}{statistics.mean(d):>9.3f}{min(d):>8.3f}"
-              f"{max(d):>8.3f}{sd:>8.3f}"
-              f"{rs[-1]['tp_open']:>4}{rs[-1]['fp_open']:>4}"
-              f"{rs[-1]['fn_open']:>4}"
-              f"{sum(r['filtered_correct'] for r in rs):>6}/{len(rs)}")
+        line = (f"{tool:<12}{statistics.mean(d):>9.3f}{min(d):>8.3f}"
+                f"{max(d):>8.3f}{sd:>8.3f}")
+        if rs[-1]["tp_open"] == "":
+            print(line + f"{'-':>4}{'-':>4}{'-':>4}{'-':>9}")
+        else:
+            print(line + f"{rs[-1]['tp_open']:>4}{rs[-1]['fp_open']:>4}"
+                  f"{rs[-1]['fn_open']:>4}"
+                  f"{sum(r['filtered_correct'] for r in rs):>6}/{len(rs)}")
 
 
 def main() -> None:
@@ -152,9 +156,9 @@ def main() -> None:
     p.add_argument("--csv", default="hasil_benchmark.csv")
     p.add_argument("--no-nmap", action="store_true")
     p.add_argument("--open", default=None,
-                   help="Ground truth port OPEN, mis. 21,23,80 (default: Router 2)")
+                   help="Ground truth port OPEN, mis. 21,23,80 (tanpa ini akurasi tidak dihitung)")
     p.add_argument("--filtered", default=None,
-                   help="Ground truth port FILTERED, mis. 22 (default: Router 2)")
+                   help="Ground truth port FILTERED, mis. 22 (tanpa ini akurasi tidak dihitung)")
     a = p.parse_args()
 
     ports = parse_range(a.ports)
@@ -164,8 +168,10 @@ def main() -> None:
     if a.filtered is not None:
         GROUND_TRUTH_FILTERED = {int(x) for x in a.filtered.split(",") if x}
     in_range = set(ports)
-    GROUND_TRUTH_OPEN &= in_range
-    GROUND_TRUTH_FILTERED &= in_range
+    if GROUND_TRUTH_OPEN is not None:
+        GROUND_TRUTH_OPEN &= in_range
+    if GROUND_TRUTH_FILTERED is not None:
+        GROUND_TRUTH_FILTERED &= in_range
     rows: list[dict] = []
     for i in range(1, a.runs + 1):
         print(f"[run {i}/{a.runs}] PortGuard ...", flush=True)
