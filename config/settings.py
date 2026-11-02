@@ -68,6 +68,13 @@ ROUTER_RULE_PREFIX: str = "PortGuard-"
 AUTHORIZED_LIST: str = "portguard-authorized"
 STAGE_LISTS: tuple[str, str] = ("portguard-stage1", "portguard-stage2")
 STAGE_TIMEOUT_SECONDS: int = 10
+# Order guard: a knock that arrives out of order (port 2 without stage 1, port 3
+# without stage 2) puts the source on this list; while it is listed, every knock
+# port is refused. A browser repeats each knock about ten times over roughly two
+# seconds, so late repeats must not be able to rebuild a valid sequence. The
+# timeout has to outlast those repeats (about 5.5 s were measured).
+BAD_LIST: str = "portguard-bad"
+BAD_TIMEOUT_SECONDS: int = 15
 # Scan guard: a source that touches many different ports in a short time (a sweep over
 # the knock stages) is put on a block list. The psd value is
 # "weight threshold, delay, low-port weight, high-port weight"; a legitimate knock

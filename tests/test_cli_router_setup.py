@@ -61,7 +61,7 @@ class TestHandler(unittest.TestCase):
         ports = [r.get("dst-port") for r in self.rows]
         for p in password_to_ports(STRONG):
             self.assertIn(str(p), ports)
-        self.assertEqual(len(self.rows), 9)
+        self.assertEqual(len(self.rows), 12)
 
     def test_dry_run_changes_nothing_but_prints_plan(self) -> None:
         out = run(["install", "--mikrotik", "r", "--password", STRONG,

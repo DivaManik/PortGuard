@@ -38,8 +38,8 @@ class TestRouterEndpoints(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(data["success"])
         self.assertEqual(data["sequence"], password_to_ports(STRONG))
-        self.assertEqual(len(data["rules"]), 9)
-        self.assertEqual(len(self.rows), 9)
+        self.assertEqual(len(data["rules"]), 12)
+        self.assertEqual(len(self.rows), 12)
 
     def test_clients_action_returns_authorized_ips(self) -> None:
         self.api.resources["/ip/firewall/address-list"].rows += [
@@ -54,7 +54,7 @@ class TestRouterEndpoints(unittest.TestCase):
         resp = self.post("install", password=STRONG, ports="22", dry_run=True)
         data = resp.get_json()
         self.assertTrue(data["success"])
-        self.assertEqual(len(data["rules"]), 7)
+        self.assertEqual(len(data["rules"]), 10)
         self.assertEqual(self.rows, [])
         self.connect.assert_not_called()
 
@@ -87,7 +87,7 @@ class TestRouterEndpoints(unittest.TestCase):
 
     def test_status_and_remove(self) -> None:
         self.post("install", password=STRONG, ports="22")
-        self.assertEqual(len(self.post("status").get_json()["rules"]), 7)
+        self.assertEqual(len(self.post("status").get_json()["rules"]), 10)
         self.assertTrue(self.post("remove").get_json()["success"])
         self.assertEqual(self.rows, [])
 

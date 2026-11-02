@@ -7,7 +7,11 @@ installs the firewall rules that detect the knock directly on the router:
     knock 2  ->  needs stage1, joins ``portguard-stage2``  (short timeout)
     knock 3  ->  needs stage2, joins ``portguard-authorized`` (access timeout)
 
-Ahead of these, a scan guard blocks sources that touch many ports quickly.
+Ahead of these, a scan guard blocks sources that touch many ports quickly, and an
+order guard refuses a source that sent a knock out of order: port 2 without
+stage 1, or port 3 without stage 2, puts it on ``portguard-bad`` for a short time
+and every knock port is rejected meanwhile.  Without it, packets that a browser
+repeats late could rebuild a valid sequence from a reversed one.
 
 For every protected port an ``accept`` rule (source in the authorized list)
 followed by a ``drop`` rule is installed.  Every rule carries the comment
@@ -18,6 +22,8 @@ import logging
 
 from config.settings import (
     AUTHORIZED_LIST,
+    BAD_LIST,
+    BAD_TIMEOUT_SECONDS,
     BLOCK_TIMEOUT_SECONDS,
     BLOCKED_LIST,
     FORBIDDEN_PROTECTED_PORTS,
@@ -33,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 FILTER_PATH = "/ip/firewall/filter"
 ADDRESS_LIST_PATH = "/ip/firewall/address-list"
-_OWN_LISTS = (*STAGE_LISTS, AUTHORIZED_LIST, BLOCKED_LIST)
+_OWN_LISTS = (*STAGE_LISTS, AUTHORIZED_LIST, BLOCKED_LIST, BAD_LIST)
 
 
 def _hhmmss(seconds: int) -> str:
@@ -90,8 +96,29 @@ def build_rules(
     if trusted_ip:
         guard[1]["src-address"] = f"!{trusted_ip}"
 
+    # Order guard.  RouterOS accepts only one src-address-list per rule, so the
+    # bad list cannot be added to the knock rules; a reject rule ahead of them
+    # does the same job.  "reject" answers with a RST, exactly what a closed port
+    # does, so the client sees no difference and does not retransmit.
+    bad_timeout = _hhmmss(BAD_TIMEOUT_SECONDS)
+    order = [
+        {**base, "src-address-list": BAD_LIST,
+         "dst-port": ",".join(str(p) for p in knock_ports),
+         "action": "reject", "reject-with": "tcp-reset",
+         "comment": f"{ROUTER_RULE_PREFIX}bad-reject"},
+        {**base, "dst-port": str(knock_ports[1]), "src-address-list": f"!{stage1}",
+         "action": "add-src-to-address-list",
+         "address-list": BAD_LIST, "address-list-timeout": bad_timeout,
+         "comment": f"{ROUTER_RULE_PREFIX}order2"},
+        {**base, "dst-port": str(knock_ports[2]), "src-address-list": f"!{stage2}",
+         "action": "add-src-to-address-list",
+         "address-list": BAD_LIST, "address-list-timeout": bad_timeout,
+         "comment": f"{ROUTER_RULE_PREFIX}order3"},
+    ]
+
     rules = [
         *guard,
+        *order,
         {**base, "dst-port": str(knock_ports[0]),
          "action": "add-src-to-address-list",
          "address-list": stage1, "address-list-timeout": stage_timeout,
