@@ -1257,6 +1257,8 @@ function showNotice(kind, text) {
   msg.style.display = 'flex';
   const ico = { ok: '✓', err: '✕', info: '…' }[kind] || '';
   msg.innerHTML = `<span class="notice-ico">${ico}</span><span>${esc(text)}</span>`;
+  // Pesan berada di kartu kanan; bila halaman sedang tergulung dan pesan di luar layar, gulung secukupnya.
+  msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 /* Syarat password knock. Aturannya sama dengan utils/password_policy.py; server tetap yang memutuskan. */
