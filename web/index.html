@@ -407,18 +407,21 @@ input::placeholder { color: #b0bec9; }
   background: #fafbfc; border-top: 1px solid var(--border);
 }
 /* Indikator kekuatan password knock (langsung saat mengetik) */
-.pw-meter { margin-top: .5rem; }
-.pw-bar { display: flex; gap: 4px; }
-.pw-bar i { flex: 1; height: 5px; border-radius: 99px; background: #e2e8f0; transition: background .2s; }
-.pw-bar i.red   { background: var(--red); }
-.pw-bar i.amber { background: var(--yellow); }
-.pw-bar i.green { background: var(--green); }
-.pw-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .45rem; }
-.pw-chip { font-size: .68rem; font-weight: 600; padding: .1rem .5rem; border-radius: 99px; border: 1px solid; }
-.pw-chip.ok  { color: var(--green); border-color: rgba(22,163,74,.35); background: rgba(22,163,74,.08); }
-.pw-chip.bad { color: var(--red);   border-color: rgba(220,38,38,.35); background: rgba(220,38,38,.07); }
-#rt-pw.pw-bad  { border-color: var(--red); }
+.pw-meter { margin-top: .55rem; }
+.pw-row { display: flex; align-items: center; gap: .6rem; }
+.pw-bar { flex: 1; display: flex; gap: 3px; }
+.pw-bar i { flex: 1; height: 4px; border-radius: 99px; background: #e2e8f0; transition: background .2s; }
+.pw-bar.red i.on   { background: var(--red); }
+.pw-bar.amber i.on { background: var(--yellow); }
+.pw-bar.green i.on { background: var(--green); }
+.pw-level { flex: none; min-width: 3rem; text-align: right; font-size: .72rem; font-weight: 600; }
+.pw-level.red   { color: var(--red); }
+.pw-level.amber { color: var(--yellow); }
+.pw-level.green { color: var(--green); }
+.pw-miss { margin-top: .35rem; font-size: .72rem; line-height: 1.4; color: var(--muted); }
+.pw-miss b { color: var(--red); font-weight: 600; }
 #rt-pw.pw-good { border-color: var(--green); }
+#rt-pw.pw-bad  { border-color: var(--red); }
 .notice {
   display: flex; align-items: flex-start; gap: .6rem; margin: .7rem 1.25rem 0; padding: .65rem .9rem;
   border-radius: 8px; border-left: 4px solid var(--muted); background: #f8fafc; font-size: .8rem; line-height: 1.45;
@@ -1259,31 +1262,34 @@ function showNotice(kind, text) {
 /* Syarat password knock. Aturannya sama dengan utils/password_policy.py; server tetap yang memutuskan. */
 const COMMON_WORDS = ['password', 'admin', 'qwerty', 'letmein', 'welcome', '12345', 'abc123'];
 const POLICY_CHECKS = [
-  { label: '10+ karakter',   ok: p => p.length >= 10 },
-  { label: 'Huruf besar',    ok: p => /\p{Lu}/u.test(p) },
-  { label: 'Huruf kecil',    ok: p => /\p{Ll}/u.test(p) },
-  { label: 'Angka',          ok: p => /\p{Nd}/u.test(p) },
-  { label: 'Bukan kata umum', ok: p => !COMMON_WORDS.some(w => p.toLowerCase().includes(w)) },
+  { label: 'minimal 10 karakter', ok: p => p.length >= 10 },
+  { label: 'huruf besar',         ok: p => /\p{Lu}/u.test(p) },
+  { label: 'huruf kecil',         ok: p => /\p{Ll}/u.test(p) },
+  { label: 'angka',               ok: p => /\p{Nd}/u.test(p) },
+  { label: 'tanpa kata umum',     ok: p => !COMMON_WORDS.some(w => p.toLowerCase().includes(w)) },
 ];
 function passwordMissing(p) { return POLICY_CHECKS.filter(c => !c.ok(p)).map(c => c.label); }
 
-/* Garis kekuatan dan label ✓/✕ di bawah kolom Password Knock, diperbarui saat mengetik. */
+/* Indikator di bawah kolom Password Knock: garis kekuatan + hanya syarat yang belum terpenuhi. */
 function updateStrength() {
   const input = document.getElementById('rt-pw');
   const box = document.getElementById('rt-pwmeter');
   const p = input.value;
   input.classList.remove('pw-bad', 'pw-good');
   if (!p) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  const met = POLICY_CHECKS.filter(c => c.ok(p)).length;
-  const color = met === POLICY_CHECKS.length ? 'green' : (met >= 3 ? 'amber' : 'red');
-  input.classList.add(met === POLICY_CHECKS.length ? 'pw-good' : 'pw-bad');
+  const total = POLICY_CHECKS.length;
+  const missing = passwordMissing(p);
+  const met = total - missing.length;
+  const tone = met === total ? 'green' : (met >= 3 ? 'amber' : 'red');
+  const level = { green: 'Kuat', amber: 'Sedang', red: 'Lemah' }[tone];
+  if (met === total) input.classList.add('pw-good');
   box.style.display = 'block';
   box.innerHTML =
-    '<div class="pw-bar">' + POLICY_CHECKS.map((_, i) => `<i class="${i < met ? color : ''}"></i>`).join('') + '</div>' +
-    '<div class="pw-chips">' + POLICY_CHECKS.map(c => {
-      const ok = c.ok(p);
-      return `<span class="pw-chip ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✕'} ${c.label}</span>`;
-    }).join('') + '</div>';
+    '<div class="pw-row">' +
+      `<div class="pw-bar ${tone}">${POLICY_CHECKS.map((_, i) => `<i class="${i < met ? 'on' : ''}"></i>`).join('')}</div>` +
+      `<span class="pw-level ${tone}">${level}</span>` +
+    '</div>' +
+    (missing.length ? `<div class="pw-miss"><b>Perlu:</b> ${missing.join(' · ')}</div>` : '');
 }
 
 async function routerAction(action, dryRun = false) {
@@ -1297,8 +1303,9 @@ async function routerAction(action, dryRun = false) {
     const missing = passwordMissing(document.getElementById('rt-pw').value);
     if (missing.length) {
       updateStrength();
+      document.getElementById('rt-pw').classList.add('pw-bad');
       shake('rt-pw');
-      showNotice('err', 'Password belum memenuhi syarat: ' + missing.join(', ') + '.');
+      showNotice('err', 'Password belum memenuhi syarat. Perlu: ' + missing.join(', ') + '.');
       return;
     }
   }
