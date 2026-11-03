@@ -406,13 +406,19 @@ input::placeholder { color: #b0bec9; }
   display: flex; justify-content: flex-end; gap: .6rem; padding: .85rem 1.35rem 1.1rem;
   background: #fafbfc; border-top: 1px solid var(--border);
 }
-.policy-list { list-style: none; margin: .7rem 0 0; padding: 0; }
-.policy-list li { display: flex; gap: .55rem; align-items: flex-start; padding: .32rem 0; font-size: .82rem; }
-.policy-list .mark { flex: none; width: 1.1rem; font-weight: 700; text-align: center; }
-.policy-list li.ok  { color: var(--green); }
-.policy-list li.bad { color: var(--red); font-weight: 600; }
-.policy-note { margin-top: .7rem; padding: .6rem .8rem; border-radius: 8px; font-size: .78rem;
-  background: rgba(220,38,38,.06); color: var(--text); }
+/* Indikator kekuatan password knock (langsung saat mengetik) */
+.pw-meter { margin-top: .5rem; }
+.pw-bar { display: flex; gap: 4px; }
+.pw-bar i { flex: 1; height: 5px; border-radius: 99px; background: #e2e8f0; transition: background .2s; }
+.pw-bar i.red   { background: var(--red); }
+.pw-bar i.amber { background: var(--yellow); }
+.pw-bar i.green { background: var(--green); }
+.pw-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .45rem; }
+.pw-chip { font-size: .68rem; font-weight: 600; padding: .1rem .5rem; border-radius: 99px; border: 1px solid; }
+.pw-chip.ok  { color: var(--green); border-color: rgba(22,163,74,.35); background: rgba(22,163,74,.08); }
+.pw-chip.bad { color: var(--red);   border-color: rgba(220,38,38,.35); background: rgba(220,38,38,.07); }
+#rt-pw.pw-bad  { border-color: var(--red); }
+#rt-pw.pw-good { border-color: var(--green); }
 .notice {
   display: flex; align-items: flex-start; gap: .6rem; margin: .7rem 1.25rem 0; padding: .65rem .9rem;
   border-radius: 8px; border-left: 4px solid var(--muted); background: #f8fafc; font-size: .8rem; line-height: 1.45;
@@ -980,9 +986,10 @@ tbody td.svc { font-family: inherit; color: var(--muted); font-size: .78rem; }
               <label>Password Knock <span class="req">*</span></label>
               <div class="pw-wrap">
                 <input id="rt-pw" type="password" placeholder="Password knock"
-                       oninput="updatePreview('rt-pw','rt-preview')">
+                       oninput="updatePreview('rt-pw','rt-preview'); updateStrength()">
                 <button class="pw-toggle" onclick="togglePw('rt-pw',this)" title="Tampilkan/sembunyikan"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
               </div>
+              <div class="pw-meter" id="rt-pwmeter" style="display:none"></div>
               <div class="hint">Klien tidak mengetik password, tetapi urutan port di bawah. Bagikan urutan itu ke klien yang berhak.</div>
             </div>
             <div class="form-group">
@@ -1149,8 +1156,7 @@ function showSequence(boxId, ports, weak) {
     (i > 0 ? '<span class="seq-arrow">→</span>' : '') + `<span class="seq-chip">${p}</span>`
   ).join('') +
     ' <button type="button" class="btn btn-ghost" style="margin-left:.5rem;padding:.2rem .6rem" ' +
-    'onclick="copySequence(this)">Salin</button>' +
-    (weak && weak.length ? `<div style="color:var(--red,#dc2626);font-size:.8rem;margin-top:.4rem">Password lemah: ${weak.join(', ')}.</div>` : '');
+    'onclick="copySequence(this)">Salin</button>';
 }
 function copySequence(btn) {
   const text = lastSequence.join(' ');
@@ -1250,40 +1256,34 @@ function showNotice(kind, text) {
   msg.innerHTML = `<span class="notice-ico">${ico}</span><span>${esc(text)}</span>`;
 }
 
-/* Syarat password knock (sama dengan utils/password_policy.py di server). */
-const POLICY_RULES = [
-  { key: 'minimal',     text: 'Minimal 10 karakter' },
-  { key: 'huruf besar', text: 'Memuat huruf besar (A–Z)' },
-  { key: 'huruf kecil', text: 'Memuat huruf kecil (a–z)' },
-  { key: 'angka',       text: 'Memuat angka (0–9)' },
-  { key: 'umum',        text: 'Tidak mengandung kata yang umum dipakai (password, admin, qwerty, letmein, welcome, 12345, abc123)' },
+/* Syarat password knock. Aturannya sama dengan utils/password_policy.py; server tetap yang memutuskan. */
+const COMMON_WORDS = ['password', 'admin', 'qwerty', 'letmein', 'welcome', '12345', 'abc123'];
+const POLICY_CHECKS = [
+  { label: '10+ karakter',   ok: p => p.length >= 10 },
+  { label: 'Huruf besar',    ok: p => /\p{Lu}/u.test(p) },
+  { label: 'Huruf kecil',    ok: p => /\p{Ll}/u.test(p) },
+  { label: 'Angka',          ok: p => /\p{Nd}/u.test(p) },
+  { label: 'Bukan kata umum', ok: p => !COMMON_WORDS.some(w => p.toLowerCase().includes(w)) },
 ];
-function showPolicyModal(reasons) {
-  const items = POLICY_RULES.map(r => {
-    const bad = reasons.some(x => x.includes(r.key));
-    return `<li class="${bad ? 'bad' : 'ok'}"><span class="mark">${bad ? '✕' : '✓'}</span><span>${esc(r.text)}</span></li>`;
-  }).join('');
-  return showModal({
-    title: 'Password knock tidak memenuhi kebijakan',
-    tone: 'err',
-    confirmText: 'Perbaiki password',
-    html: 'Password yang dimasukkan terlalu lemah, sehingga <strong>aturan tidak dipasang</strong> dan router ' +
-          'tidak diubah. Urutan port knock diturunkan langsung dari password, jadi password yang mudah ditebak ' +
-          'membuat urutannya mudah ditebak.' +
-          `<ul class="policy-list">${items}</ul>` +
-          '<div class="policy-note">Ubah password sampai semua syarat bertanda ✓, lalu klik Pasang Aturan lagi.</div>',
-  }).then(() => { const pw = document.getElementById('rt-pw'); pw.focus(); pw.select(); });
-}
-async function weakReasonsFor(password) {
-  try {
-    const res = await fetch('/api/knock/ports', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data.weak || [];
-  } catch (e) { return null; }   // server tetap memeriksa saat pemasangan
+function passwordMissing(p) { return POLICY_CHECKS.filter(c => !c.ok(p)).map(c => c.label); }
+
+/* Garis kekuatan dan label ✓/✕ di bawah kolom Password Knock, diperbarui saat mengetik. */
+function updateStrength() {
+  const input = document.getElementById('rt-pw');
+  const box = document.getElementById('rt-pwmeter');
+  const p = input.value;
+  input.classList.remove('pw-bad', 'pw-good');
+  if (!p) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const met = POLICY_CHECKS.filter(c => c.ok(p)).length;
+  const color = met === POLICY_CHECKS.length ? 'green' : (met >= 3 ? 'amber' : 'red');
+  input.classList.add(met === POLICY_CHECKS.length ? 'pw-good' : 'pw-bad');
+  box.style.display = 'block';
+  box.innerHTML =
+    '<div class="pw-bar">' + POLICY_CHECKS.map((_, i) => `<i class="${i < met ? color : ''}"></i>`).join('') + '</div>' +
+    '<div class="pw-chips">' + POLICY_CHECKS.map(c => {
+      const ok = c.ok(p);
+      return `<span class="pw-chip ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✕'} ${c.label}</span>`;
+    }).join('') + '</div>';
 }
 
 async function routerAction(action, dryRun = false) {
@@ -1293,30 +1293,29 @@ async function routerAction(action, dryRun = false) {
   if (action === 'revoke' && !document.getElementById('rt-revoke-ip').value.trim()) { shake('rt-revoke-ip'); return; }
 
   if (action === 'install') {
-    // Periksa kebijakan password dulu, sebelum meminta konfirmasi atau menyentuh router.
-    const weak = await weakReasonsFor(document.getElementById('rt-pw').value);
-    if (weak && weak.length) {
-      showNotice('err', 'Pemasangan dibatalkan: password knock tidak memenuhi kebijakan. Router tidak diubah.');
-      await showPolicyModal(weak);
+    // Password lemah: berhenti di sini, router tidak disentuh. Indikator di bawah kolom menunjukkan kekurangannya.
+    const missing = passwordMissing(document.getElementById('rt-pw').value);
+    if (missing.length) {
+      updateStrength();
+      shake('rt-pw');
+      showNotice('err', 'Password belum memenuhi syarat: ' + missing.join(', ') + '.');
       return;
     }
   }
   if (action === 'remove') {
     const ok = await showModal({
       title: 'Hapus semua aturan PortGuard?', tone: 'warn', danger: true,
-      confirmText: 'Ya, hapus aturan', cancelText: 'Batal',
-      html: `Semua aturan <strong>PortGuard-</strong> dan daftar alamatnya di router <strong>${esc(ip)}</strong> akan ` +
-            'dihapus. Port yang tadinya dilindungi akan kembali terbuka bagi semua alamat.',
+      confirmText: 'Hapus', cancelText: 'Batal',
+      html: `Router <strong>${esc(ip)}</strong>: semua aturan PortGuard dihapus dan port kembali terbuka.`,
     });
     if (!ok) return;
   }
   if (action === 'install' && !dryRun) {
     const ports = document.getElementById('rt-ports').value;
     const ok = await showModal({
-      title: 'Pasang aturan port knocking?', tone: 'warn',
-      confirmText: 'Pasang Aturan', cancelText: 'Batal',
-      html: `Aturan akan dipasang di router <strong>${esc(ip)}</strong>. Port <strong>${esc(ports)}</strong> akan ` +
-            'diblokir bagi alamat yang belum melakukan knock, dan aturan PortGuard yang lama diganti.',
+      title: 'Pasang aturan?', tone: 'warn',
+      confirmText: 'Pasang', cancelText: 'Batal',
+      html: `Router <strong>${esc(ip)}</strong>: port <strong>${esc(ports)}</strong> diblokir bagi IP yang belum knock.`,
     });
     if (!ok) return;
   }
@@ -1344,8 +1343,9 @@ async function routerAction(action, dryRun = false) {
     const data = await res.json();
     if (!data.success && /^Password terlalu lemah/.test(data.message || '')) {
       // Cadangan: server menolak walau pemeriksaan di browser lolos.
-      showNotice('err', 'Pemasangan dibatalkan: password knock tidak memenuhi kebijakan. Router tidak diubah.');
-      await showPolicyModal(String(data.message).split(': ').slice(1).join(': ').split(', '));
+      updateStrength();
+      shake('rt-pw');
+      showNotice('err', 'Password belum memenuhi syarat.');
       return;
     }
     showNotice(data.success ? 'ok' : 'err', data.message);
