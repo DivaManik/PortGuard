@@ -3,6 +3,7 @@ sshkey/
 
 # rahasia: password admin dashboard & bekas secret HMAC
 .env*
+!.env.example
 config/knock_secret.txt
 
 # build artifacts
